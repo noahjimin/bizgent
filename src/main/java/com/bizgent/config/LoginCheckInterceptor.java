@@ -14,7 +14,7 @@ import lombok.RequiredArgsConstructor;
 
 /**
  * 로그인 전 화면(랜딩·로그인·회원가입)과 로그인 후 화면을 나눈다.
- * 로그인하지 않으면 랜딩으로, 로그인한 상태에서 로그인 전 화면에 오면 홈으로 보낸다.
+ * 로그인하지 않으면 랜딩으로, 로그인한 상태에서 로그인·회원가입 화면에 오면 홈으로 보낸다.
  * 개발 바로가기(/dev/*)는 시연 계정만 쓸 수 있다 (그 밖에는 403).
  */
 @Component
@@ -37,7 +37,8 @@ public class LoginCheckInterceptor implements HandlerInterceptor {
             session.logout();
         }
 
-        if (publicOnly && loggedIn) {
+        // 랜딩은 로그인 상태에서도 볼 수 있다 (상단에 "홈으로 가기"가 나온다).
+        if (publicOnly && loggedIn && !path.equals("/landing")) {
             response.sendRedirect(request.getContextPath() + "/");
             return false;
         }

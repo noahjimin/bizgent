@@ -33,7 +33,15 @@ public class AuthController {
         model.addAttribute("showcaseRows", LandingShowcase.ROWS);
         model.addAttribute("season", LandingSeason.of(java.time.LocalDate.now()));
         model.addAttribute("showLogin", showLogin);
+        // 히어로 영상·대표 이미지: 파일이 있을 때만 화면에 넣어 없는 파일 요청(404)이 생기지 않게 한다.
+        model.addAttribute("heroVideo", staticFileExists("videos/hero.mp4"));
+        model.addAttribute("heroVideoMobile", staticFileExists("videos/hero-mobile.mp4"));
+        model.addAttribute("heroPoster", staticFileExists("images/landing/hero-poster.jpg"));
         return "auth/landing";
+    }
+
+    private static boolean staticFileExists(String path) {
+        return new org.springframework.core.io.ClassPathResource("static/" + path).exists();
     }
 
     /** 랜딩의 시작 버튼은 모두 여기로 온다. intent=heroImage면 로그인(또는 가입) 후 대표 이미지 카드를 연다. */
