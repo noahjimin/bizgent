@@ -7,7 +7,7 @@
  <!-- 히어로: 배경은 접속한 달의 계절 색 (LandingSeason) -->
  <div th:style="|background:linear-gradient(180deg, ${season.bgFrom} 0%, ${season.bgTo} 72%, #ffffff 100%)|">
   <header class="flex h-[72px] items-center justify-between px-[16px] md:h-[88px] md:px-[40px] lg:px-[120px]">
-    <div th:replace="~{fragments/common :: entryBrand(false, false)}"></div>
+    <div th:replace="~{fragments/common :: entryBrand(false, false, true)}"></div>
     <nav class="flex items-center gap-[32px] text-[15px] font-medium text-[#172033]">
       <a href="#features" class="nav-link hidden md:inline">기능 소개</a>
       <a href="#pricing" class="nav-link hidden md:inline">요금제</a>
@@ -200,7 +200,7 @@
   <footer class="border-t border-[#e5eaf1] bg-white">
     <div class="mx-auto flex max-w-[1200px] flex-col justify-between gap-[40px] px-[16px] pt-[48px] pb-[40px] md:flex-row md:gap-[48px] md:px-[24px] md:pt-[64px] md:pb-[48px]">
       <div class="flex max-w-[320px] flex-col gap-[14px]">
-        <div th:replace="~{fragments/common :: entryBrand(false, false)}"></div>
+        <div><div th:replace="~{fragments/common :: entryBrand(false, false, false)}"></div></div><!-- 세로 flex에서 로고가 가로로 늘어나지 않게 감싼다 -->
         <p class="font-normal text-[14px] leading-[1.6] text-[#667085]">소상공인을 위한 AI 마케팅 에이전트</p>
       </div>
       <!-- 링크: {이름, 스크롤할 위치, 열 팝업 id} 중 하나 -->

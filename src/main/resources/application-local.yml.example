@@ -3,3 +3,11 @@ spring:
   datasource:
     username: DB_아이디
     password: DB_비밀번호
+
+# OpenAI API (실제 AI 연동용). 키는 이 파일에만 쓰고 절대 커밋하지 않는다.
+# enabled가 false면 지금처럼 MockAiService(가짜 AI)로 동작한다.
+bizgent:
+  ai:
+    enabled: false
+    openai:
+      api-key: OPENAI_API_키

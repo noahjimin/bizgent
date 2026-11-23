@@ -9,7 +9,8 @@
 <div class="min-h-screen bg-[#f8fafc]">
   <aside class="pd-scope fixed inset-y-0 left-0 z-20 flex w-[76px] flex-col items-center bg-white pt-[20px] pb-[18px] shadow-[4px_0_20px_rgba(15,23,42,0.04)]">
     <a th:href="@{/}" aria-label="BizGent 홈" class="group relative">
-      <span th:replace="~{fragments/common :: logoMark('size-[36px] rounded-[11px]', 'text-[18px]')}"></span>
+      <!-- 사이드바 폭(76px)에는 가로형 로고가 최소 높이(24px)로도 들어가지 않아 앱 아이콘을 쓴다 -->
+      <img th:src="@{/images/app-icon/app-icon-rounded.svg}" alt="" class="block size-[36px]">
       <span role="tooltip" class="rail-tooltip">BizGent</span>
     </a>
 

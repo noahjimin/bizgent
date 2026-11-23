@@ -4,7 +4,7 @@
 <head th:replace="~{fragments/common :: head('회원가입')}"></head>
 <body data-responsive>
 <div class="pd-scope flex min-h-screen flex-col items-center justify-center gap-[32px] bg-[#eff6ff] px-[16px] py-[40px] md:py-[72px]">
-  <div th:replace="~{fragments/common :: entryBrand(false, false)}"></div>
+  <div th:replace="~{fragments/common :: entryBrand(false, false, false)}"></div>
   <form method="post" th:action="@{/signup}" novalidate data-signup-form
         class="flex w-full max-w-[480px] flex-col gap-[28px] rounded-[24px] bg-white p-[24px] md:p-[40px] shadow-[0px_12px_16px_rgba(15,23,42,0.05)]">
     <div class="text-center">

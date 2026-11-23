@@ -6,6 +6,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0">
   <title th:text="${title} + ' | BizGent'">BizGent</title>
+  <link rel="icon" th:href="@{/images/app-icon/favicon.ico}" sizes="any">
+  <link rel="icon" th:href="@{/images/app-icon/favicon.svg}" type="image/svg+xml">
+  <link rel="apple-touch-icon" th:href="@{/images/app-icon/apple-touch-icon.png}">
+  <link rel="manifest" th:href="@{/images/app-icon/site.webmanifest}">
+  <meta name="theme-color" content="#1F6BFF">
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
   <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&family=Noto+Sans+KR:wght@400;500;700;900&display=swap">
@@ -18,6 +23,10 @@
       --color-brand-100: #dbeafe;
       --color-brand-600: #2563eb;
       --color-brand-700: #1d4ed8;
+      /* BizGent 로고 색 (Gent Blue / Sky / Navy) */
+      --color-brand-gent: #1F6BFF;
+      --color-brand-sky: #4CC9FF;
+      --color-brand-navy: #0B1B3F;
       --color-mint-50: #f0fdfa;
       --color-mint-500: #14b8a6;
       --color-ink-950: #111827;
@@ -33,19 +42,11 @@
   <path th:with="iconPath=${@icons.path(name)}" th:d="${iconPath}"/>
 </svg>
 
-<!-- 로고 (진입 화면용) -->
-<div th:fragment="entryBrand(light, large)" class="flex items-center gap-[12px]">
-  <span class="flex size-[40px] shrink-0 items-center justify-center rounded-[12px] bg-[conic-gradient(from_200deg,#59c773,#46b0b3,#3399f2,#909f93,#eda633,#c1ccc2,#b2d9f2,#59c773)]">
-    <img alt="" th:src="@{/assets/97a48.svg}" class="size-[20px]">
-  </span>
-  <span class="font-bold whitespace-nowrap"
-        th:classappend="${(large ? 'text-[30px] ' : 'text-[20px] ') + (light ? 'text-white' : 'text-[#0f172a]')}">BizGent</span>
-</div>
-
-<!-- 로고 마크 (사이드바·위자드용) -->
-<span th:fragment="logoMark(sizeClass, textClass)"
-      class="flex items-center justify-center overflow-clip font-bold text-white bg-[#2563eb] bg-[conic-gradient(from_200deg,#59c773,#46b0b3,#3399f2,#909f93,#eda633,#c1ccc2,#b2d9f2,#59c773)]"
-      th:classappend="${sizeClass + ' ' + textClass}">B</span>
+<!-- 가로형 로고 (가로:세로 ≈ 3.45:1, 높이만 정하고 폭은 비율대로). light: 어두운 배경(reversed), large: 48px, animated: 꼬리 흔들기 -->
+<img th:fragment="entryBrand(light, large, animated)" alt="BizGent"
+     th:with="file=${'bizgent-logo-' + (light ? 'reversed' : 'color') + (animated ? '-animated' : '') + '.svg'}"
+     th:src="@{'/images/brand/' + ${file}}" class="block w-auto shrink-0"
+     th:classappend="${large ? 'h-[48px]' : 'h-[40px]'}">
 
 <!-- 화면 공통 호스트: 토스트, 확인 팝업, 구독 전용 안내 -->
 <div th:fragment="hosts">

@@ -16,7 +16,7 @@
 -->
 <div th:fragment="loginModal(open)" id="login-modal" data-modal th:hidden="${!open}"
      class="pd-scope fixed inset-0 z-50 flex flex-col items-center gap-[32px] overflow-y-auto bg-[rgba(15,23,42,0.5)] px-[16px] py-[24px] backdrop-blur-[8px] [justify-content:safe_center]">
-  <div th:replace="~{fragments/common :: entryBrand(true, true)}"></div>
+  <div th:replace="~{fragments/common :: entryBrand(true, true, false)}"></div>
   <form method="post" th:action="@{/login}" novalidate role="dialog" aria-modal="true" aria-labelledby="login-title"
         class="relative flex w-full max-w-[480px] shrink-0 flex-col gap-[28px] rounded-[24px] bg-white/97 p-[24px] md:p-[40px] shadow-[0px_12px_32px_rgba(15,23,42,0.05),0px_20px_60px_rgba(0,0,0,0.35)]">
     <div class="text-center">
