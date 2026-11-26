@@ -185,3 +185,35 @@ html {
   transform: translate(0, -50%);
   opacity: 1;
 }
+
+/* ===== 랜딩: 히어로 아래 스크롤 문구(data-story)·화면 미리보기(data-flow, data-rise) =====
+   기본은 모두 보이는 정적 상태이고, 랜딩 스크립트가 data-on·data-hide를 붙였을 때만 움직인다. */
+.story-bg {
+  background: radial-gradient(ellipse 90% 70% at 50% 0%, #16306b 0%, #0b1b3f 60%, #08142f 100%);
+}
+.story-line { font-weight: 300; }
+.story-line b { font-weight: 900; }
+
+[data-story][data-on] { height: 400svh; }
+[data-story][data-on] [data-story-stage] { position: sticky; top: 0; height: 100svh; overflow: hidden; }
+[data-story][data-on] [data-story-screen] { position: absolute; inset: 0; min-height: 0; }
+[data-story][data-on] [data-word] { color: #3a4a6e; transition: color 150ms; }
+[data-story][data-on] [data-word][data-filled] { color: #ffffff; }
+[data-story][data-on] [data-word][data-brand][data-filled] { color: #4cc9ff; }
+
+[data-flow][data-on] [data-flow-stage] {
+  position: sticky; top: 0; height: 100svh; overflow: hidden;
+  display: flex; flex-direction: column; justify-content: center;
+}
+[data-flow][data-on] [data-flow-track] {
+  display: flex; width: max-content; max-width: none; margin: 40px 0 0;
+  padding-inline: max(40px, calc((100vw - 1180px) / 2 + 40px));
+}
+[data-flow][data-on] [data-flow-track] > * { flex: none; width: 520px; }
+
+[data-rise] { transition: opacity 600ms ease-out, transform 600ms ease-out; }
+[data-rise][data-hide] { opacity: 0; transform: translateY(32px); }
+[data-rise="label"][data-hide] { transform: translateY(16px); }
+@media (min-width: 768px) {
+  [data-rise-delay] { transition-delay: 120ms; }
+}

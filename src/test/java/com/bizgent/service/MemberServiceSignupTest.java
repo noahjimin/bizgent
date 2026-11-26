@@ -38,7 +38,8 @@ class MemberServiceSignupTest {
         service.rememberStartIntent(MemberService.INTENT_HERO_IMAGE);
 
         assertEquals("/store?imageCard=open",
-                service.signup(" 홍길동 ", "gd@ex.com", "abcd1234", "길동 분식", "분식", "010-1234-5678"));
+                service.signup(" 홍길동 ", "gd@ex.com", "abcd1234", "길동 분식", "분식", "010-1234-5678",
+                        " 대전 대덕구 한남로 70 ", " 1층 "));
 
         ArgumentCaptor<Member> member = ArgumentCaptor.forClass(Member.class);
         verify(members).insert(member.capture());
@@ -50,7 +51,17 @@ class MemberServiceSignupTest {
         ArgumentCaptor<Store> store = ArgumentCaptor.forClass(Store.class);
         verify(stores).insertStore(eq(7L), store.capture());
         assertEquals("길동 분식", store.getValue().getStoreName());
+        assertEquals("대전 대덕구 한남로 70 1층", store.getValue().getAddress());
         assertEquals(7L, session.getMemberId());
+    }
+
+    @Test
+    void addressRules() {
+        assertEquals("매장 주소를 검색해 주세요", MemberService.addressProblem(" ", "1층"));
+        assertNull(MemberService.addressProblem("대전 대덕구 한남로 70", ""));
+        assertEquals("대전 대덕구 한남로 70", MemberService.fullAddress("대전 대덕구 한남로 70", " "));
+        assertNull(MemberService.addressProblem("가".repeat(100), "나".repeat(99)), "공백 포함 200자까지 허용");
+        assertNotNull(MemberService.addressProblem("가".repeat(100), "나".repeat(100)));
     }
 
     @Test

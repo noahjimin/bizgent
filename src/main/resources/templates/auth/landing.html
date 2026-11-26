@@ -3,7 +3,7 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="ko" class="scroll-smooth scroll-pt-[72px] motion-reduce:scroll-auto md:scroll-pt-[88px]">
 <head th:replace="~{fragments/common :: head('AI 마케팅 에이전트')}"></head>
 <body data-responsive>
-<div class="pd-scope relative min-h-screen overflow-x-hidden bg-white">
+<div class="pd-scope relative min-h-screen overflow-x-clip bg-white"><!-- clip: hidden이면 아래 구역의 sticky가 동작하지 않는다 -->
  <!--
    상단 메뉴: 화면 위에 고정. 히어로 위에서는 투명 배경 + 흰 글씨, 히어로를 지나면(data-solid) 흰 배경 + 진한 글씨.
    로그인 상태면 회원가입·무료로 시작하기 대신 홈으로 가기 + 이름 첫 글자. 768px 미만은 메뉴를 햄버거로 접는다.
@@ -14,10 +14,11 @@
       <img th:src="@{/images/brand/bizgent-logo-reversed-animated.svg}" alt="BizGent" class="block h-[32px] w-auto shrink-0 group-data-[solid]:hidden md:h-[40px]">
       <img th:src="@{/images/brand/bizgent-logo-color-animated.svg}" alt="BizGent" class="hidden h-[32px] w-auto shrink-0 group-data-[solid]:block md:h-[40px]">
       <nav aria-label="랜딩 메뉴" class="hidden items-center gap-[32px] text-[15px] font-medium text-white group-data-[solid]:text-[#172033] md:flex">
-        <a href="#features" class="nav-link">기능</a>
+        <!-- 기능: 화면 미리보기의 카드 흐름(B-1) 가운데로 이동 (스크립트 data-nav-flow) -->
+        <a href="#screens" data-nav-flow class="nav-link">기능</a>
         <a href="#pricing" class="nav-link">가격</a>
-        <!-- 도움말: 아직 기능 없음 (자리만) -->
-        <button type="button" class="cursor-default">도움말</button>
+        <!-- 도움말: 푸터의 도움말과 같은 팝업 -->
+        <button type="button" data-modal-open="info-help" class="nav-link">도움말</button>
       </nav>
     </div>
     <div class="flex items-center gap-[8px] md:gap-[20px]">
@@ -39,9 +40,9 @@
     </div>
   </div>
   <nav id="site-menu" hidden aria-label="랜딩 메뉴" class="border-t border-[#e5eaf1] bg-white px-[16px] py-[8px] md:hidden">
-    <a href="#features" data-site-menu-link class="block py-[12px] text-[16px] font-medium text-[#172033]">기능</a>
+    <a href="#screens" data-site-menu-link data-nav-flow class="block py-[12px] text-[16px] font-medium text-[#172033]">기능</a>
     <a href="#pricing" data-site-menu-link class="block py-[12px] text-[16px] font-medium text-[#172033]">가격</a>
-    <button type="button" class="block w-full cursor-default py-[12px] text-left text-[16px] font-medium text-[#172033]">도움말</button>
+    <button type="button" data-site-menu-link data-modal-open="info-help" class="block w-full py-[12px] text-left text-[16px] font-medium text-[#172033]">도움말</button>
     <a th:if="${me == null}" th:href="@{/signup}" class="block py-[12px] text-[16px] font-medium text-[#172033]">회원가입</a>
   </nav>
  </header>
@@ -90,6 +91,87 @@
       </th:block>
     </div>
   </div>
+ </section>
+
+ <!-- 구역 0: 히어로와 스크롤 문구를 잇는 남색 띠 -->
+ <section class="flex h-[25svh] min-h-[160px] items-center justify-center bg-[#0B1B3F]">
+  <p data-rise="label" class="flex items-center gap-[12px] text-[13px] font-semibold tracking-[0.2em] text-brand-sky md:text-[14px]">
+    <span class="h-px w-[28px] bg-current" aria-hidden="true"></span>BizGent의 방식 · OUR WAY
+  </p>
+ </section>
+
+ <!--
+   구역 A: 스크롤 문구 3화면. 기본(JS 없음·동작 줄이기)은 세 화면을 흰 글씨로 차례로 쌓아 보여 준다.
+   JS가 data-on을 붙이면 400svh 안에서 화면을 고정하고, 스크롤에 맞춰 단어를 채우고 화면을 흐림↔선명으로 바꾼다 (app.css).
+ -->
+ <section data-story class="bg-[#0B1B3F]">
+  <p class="sr-only">어려운 마케팅, 아직도 시간과 노력을 쏟고 계신가요? 소상공인 사장님을 위한 AI 마케팅 에이전트, BizGent가 함께할게요.
+    홍보 기획부터 글·이미지 제작까지, 캠페인 준비를 대신해 드려요. 목표와 원하는 점만 고르면, 캠페인 하나가 뚝딱.
+    게시한 뒤에는 매출로 성과를 분석하고, 다음 캠페인의 개선 방향까지. 마케팅의 시작과 끝, BizGent가 이끌어 드려요.</p>
+  <div data-story-stage>
+   <th:block th:each="n : ${ {1, 2, 3} }" th:with="bg=${'story-' + n + '.jpg'}">
+    <div data-story-screen class="relative flex min-h-[70svh] items-center justify-center overflow-hidden px-[16px] py-[96px]">
+      <div data-story-bg class="story-bg absolute inset-0">
+        <th:block th:if="${landingImages.contains(bg)}">
+          <img th:src="@{'/images/landing/' + ${bg}}" alt="" class="absolute inset-0 size-full object-cover">
+          <div class="absolute inset-0 bg-[#0B1B3F]/35"></div>
+        </th:block>
+      </div>
+      <div data-story-text aria-hidden="true" class="relative max-w-[1000px] text-center break-keep text-white">
+        <th:block th:switch="${n}">
+          <th:block th:case="1">
+            <p class="story-line text-[28px] leading-[1.4] md:text-[48px]">어려운 마케팅, 아직도 <b>시간과 노력</b>을 쏟고 계신가요?</p>
+            <p class="story-line mt-[20px] text-[24px] leading-[1.5] md:text-[41px]">소상공인 사장님을 위한 <b>AI 마케팅 에이전트, <em data-brand class="not-italic text-brand-sky">BizGent</em></b>가 함께할게요.</p>
+          </th:block>
+          <th:block th:case="2">
+            <p class="story-line text-[28px] leading-[1.4] md:text-[48px]"><b>홍보 기획부터 글·이미지 제작까지</b>, 캠페인 준비를 대신해 드려요.</p>
+            <p class="story-line mt-[20px] text-[24px] leading-[1.5] md:text-[41px]">목표와 원하는 점만 고르면, <b>캠페인 하나가 뚝딱.</b></p>
+          </th:block>
+          <th:block th:case="3">
+            <p class="story-line text-[28px] leading-[1.4] md:text-[48px]">게시한 뒤에는 매출로 <b>성과를 분석</b>하고, 다음 캠페인의 <b>개선 방향</b>까지.</p>
+            <p class="story-line mt-[20px] text-[24px] leading-[1.5] md:text-[41px]"><b>마케팅의 시작과 끝</b>, <em data-brand class="not-italic text-brand-sky">BizGent</em>가 이끌어 드려요.</p>
+          </th:block>
+        </th:block>
+      </div>
+    </div>
+   </th:block>
+  </div>
+ </section>
+
+ <!-- 구역 B: 실제 화면 소개. 캡처는 static/images/landing/screens/ (없으면 자리표시 카드) -->
+ <section id="screens" aria-labelledby="screens-title" class="bg-[#f7f9fc] pt-[88px] pb-[96px] md:pt-[120px] md:pb-[140px]">
+  <div class="mx-auto flex max-w-[1180px] flex-col items-center px-[16px] text-center md:px-[40px]">
+    <p class="text-[14px] font-semibold text-[#2563eb]">BizGent 화면 미리보기</p>
+    <h2 id="screens-title" class="mt-[10px] text-[28px] font-extrabold text-[#172033] md:text-[40px]">이렇게 캠페인이 만들어져요</h2>
+  </div>
+
+  <!-- B-1: PC는 화면을 고정하고 세로 스크롤로 카드 6장을 가로로 흘린다(data-on). 모바일·동작 줄이기는 1열 -->
+  <div data-flow class="mt-[56px] md:mt-[72px]">
+    <div data-flow-stage>
+      <h3 class="px-[16px] text-center text-[20px] font-bold text-[#172033] md:text-[26px]">6단계면 캠페인 하나가 완성돼요</h3>
+      <div data-flow-track class="mx-auto mt-[28px] grid max-w-[1180px] gap-[24px] px-[16px] md:mt-[40px] md:grid-cols-3 md:px-[40px]">
+        <th:block th:each="c : ${ { {'wizard-1', '1', '목표 설정'}, {'wizard-2', '2', 'AI 기획'}, {'wizard-3-1', '3-1', '콘텐츠 설정'},
+                                     {'wizard-3-2', '3-2', '이미지 설정'}, {'wizard-4', '4', '시안 비교'}, {'wizard-5', '5', '게시'} } }">
+          <figure th:replace="~{auth/landing :: screenCard(${c[0]}, ${c[1]}, ${c[2]}, false)}"></figure>
+        </th:block>
+      </div>
+    </div>
+  </div>
+
+  <!-- B-2·B-3: 2장 가로 배치, 오른쪽 카드는 64px 아래로 엇갈림 -->
+  <th:block th:each="g : ${ {
+      {'게시한 뒤에는 성과까지 한눈에', 'performance', '성과 분석', 'result-input', '성과 입력', ''},
+      {'데이터가 쌓일수록 똑똑해지는 개선 방향', 'insights-early', '데이터가 적을 때: 초기 분석', 'insights-enough', '데이터가 쌓이면: Good·Bad 캠페인 비교', '캠페인이 쌓이면 Good·Bad 캠페인 비교가 가능해져요.'}
+    } }">
+    <div class="mx-auto mt-[88px] max-w-[1180px] px-[16px] md:mt-[120px] md:px-[40px]">
+      <h3 class="text-center text-[20px] font-bold text-[#172033] md:text-[26px]" th:text="${g[0]}"></h3>
+      <div class="mt-[28px] grid gap-[24px] md:mt-[40px] md:grid-cols-2 md:items-start">
+        <figure th:replace="~{auth/landing :: screenCard(${g[1]}, '1', ${g[2]}, false)}"></figure>
+        <figure th:replace="~{auth/landing :: screenCard(${g[3]}, '2', ${g[4]}, true)}"></figure>
+      </div>
+      <p th:if="${!g[5].isEmpty()}" class="mt-[40px] text-center text-[15px] text-[#667085] md:mt-[104px] md:text-[16px]" th:text="${g[5]}"></p>
+    </div>
+  </th:block>
  </section>
 
  <!-- 보관: 이전 상단 메뉴 + 카드형 일러스트 히어로. 되돌리려면 위의 header·section을 지우고 이 th:block 줄과 닫는 줄만 지운다 -->
@@ -347,14 +429,14 @@
     location.href = btn.dataset.signup === "heroImage" ? "/login?intent=heroImage" : "/login";
   });
 
-  // 상단 메뉴: 히어로를 지나거나 모바일 메뉴를 열면 흰 배경(data-solid)
+  // 상단 메뉴: 어두운 구역(히어로·OUR WAY·스크롤 문구)을 지나거나 모바일 메뉴를 열면 흰 배경(data-solid)
   (function () {
     const header = document.querySelector("[data-site-header]");
     const toggle = header.querySelector("[data-site-menu-toggle]");
     const menu = document.getElementById("site-menu");
-    const hero = document.querySelector("[data-hero]");
+    const dark = document.querySelector("[data-story]") || document.querySelector("[data-hero]");
     const paint = () => header.toggleAttribute("data-solid",
-      hero.getBoundingClientRect().bottom <= header.offsetHeight || !menu.hidden);
+      dark.getBoundingClientRect().bottom <= header.offsetHeight || !menu.hidden);
     addEventListener("scroll", paint, { passive: true });
     addEventListener("resize", paint);
     paint();
@@ -411,6 +493,131 @@
     video.play()?.catch(hide);
   })();
 
+  // ===== 히어로 아래 구역: 동작 줄이기면 아무것도 켜지 않아 정적 마크업이 그대로 보인다 =====
+  const reduceMotion = matchMedia("(prefers-reduced-motion: reduce)").matches;
+  const clamp01 = (v) => Math.min(1, Math.max(0, v));
+  // 스크롤·크기 변경을 한 프레임에 한 번만 처리한다
+  const onScrollFrame = (fn) => {
+    let queued = 0;
+    const run = () => { if (!queued) queued = requestAnimationFrame(() => { queued = 0; fn(); }); };
+    addEventListener("scroll", run, { passive: true });
+    addEventListener("resize", run);
+    run();
+  };
+  // 세로로 지나가는 구역의 진행률(0: 구역 위끝이 화면 위에 닿음, 1: 구역 아래끝이 화면 아래에 닿음)
+  const progressOf = (el) => {
+    const r = el.getBoundingClientRect();
+    return clamp01(-r.top / Math.max(1, r.height - innerHeight));
+  };
+
+  // 구역 A: 단어 채우기 + 흐림↔선명 전환
+  (function () {
+    const story = document.querySelector("[data-story]");
+    if (!story || reduceMotion) return;
+    const FILL_END = 0.8, SWITCH_AT = 0.9, BLUR = 10, SHIFT = 24;
+    // 문장을 단어 span으로 나눈다. <b>(강조)·<em data-brand>(BizGent)는 그대로 두고 그 안만 나눈다.
+    const split = (node) => [...node.childNodes].forEach((child) => {
+      if (child.nodeType === Node.TEXT_NODE) {
+        const frag = document.createDocumentFragment();
+        child.textContent.split(/(\s+)/).forEach((part) => {
+          if (!part) return;
+          if (/^\s+$/.test(part)) { frag.append(part); return; }
+          const word = document.createElement("span");
+          word.dataset.word = "";
+          word.textContent = part;
+          frag.append(word);
+        });
+        child.replaceWith(frag);
+      } else if (child.matches("[data-brand]")) {
+        child.dataset.word = "";
+      } else {
+        split(child);
+      }
+    });
+    story.querySelectorAll(".story-line").forEach(split);
+    const screens = [...story.querySelectorAll("[data-story-screen]")].map((el) => ({
+      bg: el.querySelector("[data-story-bg]"),
+      text: el.querySelector("[data-story-text]"),
+      words: [...el.querySelectorAll("[data-word]")],
+    }));
+    const last = screens.length - 1;
+    story.setAttribute("data-on", "");
+
+    onScrollFrame(() => {
+      const x = progressOf(story) * screens.length;
+      screens.forEach((s, i) => {
+        const t = x - i; // 이 화면 구간 안의 위치: 0~0.8 채우기, 0.9~1 다음 화면으로 전환
+        const filled = Math.round(clamp01(t / FILL_END) * s.words.length);
+        s.words.forEach((w, j) => w.toggleAttribute("data-filled", j < filled));
+        let opacity = 0, blur = BLUR, y = SHIFT, bg = i === 0 ? 1 : 0;
+        if (t >= 0 && (t < SWITCH_AT || i === last)) {
+          opacity = 1; blur = 0; y = 0; bg = 1;
+        } else if (t >= SWITCH_AT) { // 나가는 화면 (다음 화면 배경이 위에 겹쳐 덮는다)
+          const k = clamp01((t - SWITCH_AT) / (1 - SWITCH_AT));
+          opacity = 1 - k; blur = BLUR * k; y = -SHIFT * k; bg = 1;
+        } else if (t >= SWITCH_AT - 1) { // 들어오는 화면
+          const k = clamp01((t - (SWITCH_AT - 1)) / (1 - SWITCH_AT));
+          opacity = k; blur = BLUR * (1 - k); y = SHIFT * (1 - k); bg = k;
+        }
+        s.text.style.opacity = opacity;
+        s.text.style.transform = `translateY(${y}px)`;
+        s.text.style.filter = blur > 0.05 ? `blur(${blur}px)` : "none";
+        s.bg.style.opacity = bg;
+      });
+    });
+  })();
+
+  // B-1: PC(768px 이상)는 화면을 고정하고 세로 스크롤만큼 카드 줄을 왼쪽으로 민다
+  (function () {
+    const flow = document.querySelector("[data-flow]");
+    if (!flow || reduceMotion) return;
+    const stage = flow.querySelector("[data-flow-stage]");
+    const track = flow.querySelector("[data-flow-track]");
+    const wide = matchMedia("(min-width: 768px)");
+    let distance = 0, width = 0;
+    const layout = () => {
+      flow.toggleAttribute("data-on", wide.matches);
+      if (!wide.matches) { flow.style.height = ""; track.style.transform = ""; return; }
+      distance = Math.max(0, track.scrollWidth - stage.clientWidth);
+      flow.style.height = `calc(100svh + ${distance}px)`;
+      width = innerWidth;
+    };
+    layout();
+    onScrollFrame(() => {
+      if (innerWidth !== width || flow.hasAttribute("data-on") !== wide.matches) layout();
+      if (flow.hasAttribute("data-on")) track.style.transform = `translateX(${-progressOf(flow) * distance}px)`;
+    });
+  })();
+
+  // 상단 '기능': PC 가로 흐름이면 B-1 고정 구간의 가운데(카드 3~4번째), 아니면 화면 미리보기 구역 시작(헤더 높이만큼 보정)
+  document.querySelectorAll("[data-nav-flow]").forEach((link) => link.addEventListener("click", (e) => {
+    const flow = document.querySelector("[data-flow]");
+    const section = document.getElementById("screens");
+    if (!flow || !section) return;
+    e.preventDefault();
+    const header = document.querySelector("[data-site-header]");
+    const top = flow.hasAttribute("data-on")
+      ? flow.getBoundingClientRect().top + scrollY + (flow.offsetHeight - innerHeight) / 2
+      : section.getBoundingClientRect().top + scrollY - header.offsetHeight;
+    scrollTo({ top, behavior: reduceMotion ? "auto" : "smooth" });
+  }));
+
+  // 떠오름: 화면 아래에 있는 요소만 JS 시작 시 숨기고, 들어오면 나타낸다(다시 숨기지 않음)
+  (function () {
+    if (reduceMotion || !("IntersectionObserver" in window)) return;
+    const io = new IntersectionObserver((entries) => entries.forEach((e) => {
+      if (!e.isIntersecting) return;
+      e.target.removeAttribute("data-hide");
+      io.unobserve(e.target);
+    }), { threshold: 0.15 });
+    const flowOn = document.querySelector("[data-flow][data-on]");
+    document.querySelectorAll("[data-rise]").forEach((el) => {
+      if (flowOn?.contains(el) || el.getBoundingClientRect().top < innerHeight) return;
+      el.setAttribute("data-hide", "");
+      io.observe(el);
+    });
+  })();
+
   document.querySelectorAll("[data-showcase-next]").forEach((btn) =>
     btn.addEventListener("click", () => document.querySelector("[data-showcase]").scrollBy({ left: 640, behavior: "smooth" })));
 
@@ -441,6 +648,20 @@
 
 <!-- ===== 아래는 화면에 직접 나오지 않는 조각 ===== -->
 <th:block th:remove="all">
+
+<!-- 화면 미리보기 카드: 캡처 파일 이름(확장자 제외), 번호, 제목, 오른쪽 카드 여부(PC에서 64px 아래·120ms 늦게) -->
+<figure th:fragment="screenCard(file, num, title, right)" data-rise th:attr="data-rise-delay=${right ? '' : null}"
+        class="overflow-hidden rounded-[20px] border border-[#e5eaf1] bg-white text-left shadow-[0_12px_32px_rgba(15,23,42,0.06)]"
+        th:classappend="${right ? 'md:mt-[64px]' : ''}"
+        th:with="path=${'screens/' + file + '.png'}">
+  <img th:if="${landingImages.contains(path)}" th:src="@{'/images/landing/' + ${path}}" th:alt="|${title} 화면|" loading="lazy"
+       class="block aspect-[16/10] w-full border-b border-[#eef1f5] object-cover object-top">
+  <div th:unless="${landingImages.contains(path)}" class="flex aspect-[16/10] items-center justify-center border-b border-[#eef1f5] bg-[#eef1f5] px-[16px] text-center text-[15px] font-semibold text-[#98a2b3]" th:text="${title}">제목</div>
+  <figcaption class="flex items-center gap-[10px] px-[18px] py-[16px]">
+    <span class="inline-flex h-[26px] min-w-[26px] items-center justify-center rounded-full bg-[#eff6ff] px-[8px] text-[12px] font-bold text-[#2563eb]" th:text="${num}">1</span>
+    <span class="text-[15px] font-semibold text-[#172033] md:text-[16px]" th:text="${title}">제목</span>
+  </figcaption>
+</figure>
 
 <!-- 안내 팝업 틀: id, 분류, 제목, 설명, 본문 -->
 <div th:fragment="infoModal(id, category, title, desc, body)" th:id="${id}" data-modal data-info-modal data-backdrop-close role="presentation" hidden

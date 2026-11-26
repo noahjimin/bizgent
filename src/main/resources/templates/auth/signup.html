@@ -40,6 +40,22 @@
                placeholder="업종을 직접 입력하세요" aria-label="업종 직접 입력"
                class="h-[56px] w-full rounded-[10px] border border-[#e2e8f0] bg-white px-[16px] font-normal text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#2563eb]">
       </div>
+      <!-- 매장 주소: 카카오(다음) 우편번호 서비스로 도로명 주소를 넣고 상세 주소는 직접 입력. 저장은 STORE.ADDRESS(기본 + 공백 + 상세) -->
+      <div data-address class="flex flex-col gap-[8px]" role="group" aria-labelledby="address-label">
+        <span id="address-label" class="text-[16px] font-bold text-[#0f172a]">매장 주소</span>
+        <div class="flex gap-[8px]">
+          <input name="addressBase" readonly data-address-base th:value="${addressBase}" placeholder="주소 검색을 눌러 주세요" aria-label="기본 주소"
+                 th:attr="aria-invalid=${errors?.get('address') != null}"
+                 class="h-[56px] min-w-0 flex-1 cursor-pointer rounded-[10px] border bg-[#f8fafc] px-[16px] text-[16px] font-normal text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#2563eb]"
+                 th:classappend="${errors?.get('address') != null ? 'border-[#dc2626]' : 'border-[#e2e8f0]'}">
+          <button type="button" data-address-search
+                  class="h-[56px] shrink-0 rounded-[10px] border border-[#cbd5e1] bg-white px-[16px] text-[15px] font-bold text-[#0f172a] transition-colors hover:bg-[#f1f5f9]">주소 검색</button>
+        </div>
+        <input name="addressDetail" data-address-detail maxlength="100" th:value="${addressDetail}" placeholder="상세 주소를 입력하세요 (선택)" aria-label="상세 주소"
+               class="h-[56px] w-full rounded-[10px] border border-[#e2e8f0] bg-white px-[16px] text-[16px] font-normal text-[#0f172a] outline-none placeholder:text-[#64748b] focus:border-[#2563eb]">
+        <span data-address-error class="text-[13px] font-medium text-[#dc2626]" th:hidden="${errors?.get('address') == null}"
+              th:text="${errors?.get('address') ?: '매장 주소를 검색해 주세요'}">매장 주소를 검색해 주세요</span>
+      </div>
       <label th:replace="~{fragments/auth-parts :: authField('연락처 (선택)', 'phone', 'tel', ${phone}, '010-0000-0000', true, ${errors?.get('phone')})}"></label>
     </div>
 
@@ -77,6 +93,8 @@
 </div>
 <div th:replace="~{fragments/common :: hosts}"></div>
 <!-- 입력을 시작하면 그 칸의 오류 문구를 지운다 -->
+<!-- 카카오(다음) 우편번호 서비스 (API 키 불필요) -->
+<script src="https://t1.daumcdn.net/mapjsapi/bundle/postcode/prod/postcode.v2.js" defer></script>
 <script th:fragment="clearErrorScript">
   document.addEventListener("input", (e) => {
     if (!e.target.matches("[data-clear-error]")) return;
@@ -175,13 +193,43 @@
     };
     agree.addEventListener("change", () => agree.checked && setAgreeError(false));
 
-    // 비밀번호가 약함이거나 동의하지 않았으면 제출하지 않는다.
+    // 매장 주소: 고른 주소는 도로명으로 넣고 상세 주소 칸으로 이동한다. 규칙은 MemberService.addressProblem과 같다.
+    const addressBase = form.addressBase;
+    const addressDetail = form.addressDetail;
+    const addressError = form.querySelector("[data-address-error]");
+    const setAddressError = (message) => {
+      addressError.hidden = !message;
+      if (message) addressError.textContent = message;
+      addressBase.classList.toggle("border-[#dc2626]", !!message);
+      addressBase.classList.toggle("border-[#e2e8f0]", !message);
+    };
+    const openPostcode = () => {
+      if (!window.daum?.Postcode) {
+        setAddressError("주소 검색을 불러오지 못했어요. 잠시 후 다시 시도해 주세요");
+        return;
+      }
+      new daum.Postcode({
+        oncomplete: (data) => {
+          addressBase.value = data.roadAddress || data.autoRoadAddress || data.address;
+          setAddressError(null);
+          addressDetail.focus();
+        },
+      }).open();
+    };
+    form.querySelector("[data-address-search]").addEventListener("click", openPostcode);
+    addressBase.addEventListener("click", openPostcode);
+
+    // 비밀번호가 약함이거나 주소가 없거나 동의하지 않았으면 제출하지 않는다.
     form.addEventListener("submit", (e) => {
       let first = null;
       if (problem(password.value)) {
         renderStrength();
         meter.hidden = false;
         first = password;
+      }
+      if (!addressBase.value.trim()) {
+        setAddressError("매장 주소를 검색해 주세요");
+        first = first || form.querySelector("[data-address-search]");
       }
       if (!agree.checked) {
         setAgreeError(true);

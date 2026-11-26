@@ -37,8 +37,16 @@ public class AuthController {
         model.addAttribute("heroVideo", staticFileExists("videos/hero.mp4"));
         model.addAttribute("heroVideoMobile", staticFileExists("videos/hero-mobile.mp4"));
         model.addAttribute("heroPoster", staticFileExists("images/landing/hero-poster.jpg"));
+        model.addAttribute("landingImages", LANDING_IMAGES.stream()
+                .filter(f -> staticFileExists("images/landing/" + f)).collect(java.util.stream.Collectors.toSet()));
         return "auth/landing";
     }
+
+    /** 히어로 아래 스크롤 문구 배경·화면 미리보기 캡처. 없는 파일은 자리표시로 보여 준다. */
+    private static final java.util.List<String> LANDING_IMAGES = java.util.List.of("story-2.jpg", "story-3.jpg",
+            "screens/wizard-1.png", "screens/wizard-2.png", "screens/wizard-3-1.png", "screens/wizard-3-2.png",
+            "screens/wizard-4.png", "screens/wizard-5.png", "screens/performance.png", "screens/result-input.png",
+            "screens/insights-early.png", "screens/insights-enough.png");
 
     private static boolean staticFileExists(String path) {
         return new org.springframework.core.io.ClassPathResource("static/" + path).exists();
@@ -93,7 +101,8 @@ public class AuthController {
             @RequestParam(defaultValue = "") String password, @RequestParam(defaultValue = "") String passwordCheck,
             @RequestParam(defaultValue = "") String storeName, @RequestParam(defaultValue = "") String category,
             @RequestParam(defaultValue = "") String phone, @RequestParam(defaultValue = "false") boolean agreeTerms,
-            @RequestParam(defaultValue = "") String categoryEtc, Model model) {
+            @RequestParam(defaultValue = "") String categoryEtc, @RequestParam(defaultValue = "") String addressBase,
+            @RequestParam(defaultValue = "") String addressDetail, Model model) {
         Map<String, String> errors = new LinkedHashMap<>();
         int nameLength = memberName.trim().length();
         if (nameLength == 0) errors.put("memberName", "이름을 입력해주세요");
@@ -109,6 +118,8 @@ public class AuthController {
         if (storeName.isBlank()) errors.put("storeName", "매장명을 입력해주세요");
         if (category.isBlank()) errors.put("category", "업종을 선택해주세요");
         else if (!StoreController.CATEGORIES.contains(category)) errors.put("category", "목록에서 업종을 선택해주세요");
+        String addressProblem = MemberService.addressProblem(addressBase, addressDetail);
+        if (addressProblem != null) errors.put("address", addressProblem);
         if (!phone.isBlank() && !MemberService.isValidPhone(phone)) errors.put("phone", "연락처는 010-0000-0000 형식으로 입력해주세요");
         if (!agreeTerms) errors.put("terms", "필수 약관에 동의해주세요");
         if (!errors.isEmpty()) {
@@ -121,10 +132,12 @@ public class AuthController {
             model.addAttribute("categories", StoreController.CATEGORIES);
             model.addAttribute("agreeTerms", agreeTerms);
             model.addAttribute("categoryEtc", categoryEtc);
+            model.addAttribute("addressBase", addressBase);
+            model.addAttribute("addressDetail", addressDetail);
             return "auth/signup";
         }
         return "redirect:" + memberService.signup(memberName, email, password, storeName,
-                StoreService.category(category, categoryEtc), phone);
+                StoreService.category(category, categoryEtc), phone, addressBase, addressDetail);
     }
 
     @PostMapping("/logout")

@@ -157,6 +157,7 @@ public class DemoSeed implements ApplicationRunner {
         store.setStoreName("모먼트 카페");
         store.setBrandColor("#8b5e3c");
         store.setCategory("카페·디저트");
+        store.setAddress("대전광역시 대덕구 한남로 70 1층");
         store.setDescription("성수동 골목에서 제철 재료로 만든 음료와 디저트를 선보이는 작은 카페입니다.");
         store.setTargetCustomer("20대, 30대, 직장인");
         store.setToneManner("친근한, 감성적인");

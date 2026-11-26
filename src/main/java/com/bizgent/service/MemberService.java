@@ -72,6 +72,18 @@ public class MemberService {
         return null;
     }
 
+    /** 매장 주소 검사(기본 주소 필수, STORE.ADDRESS 200자). 맞으면 null, 아니면 안내 문구 */
+    public static String addressProblem(String base, String detail) {
+        if (base.isBlank()) return "매장 주소를 검색해 주세요";
+        if (fullAddress(base, detail).length() > 200) return "주소는 200자 이내로 입력해 주세요";
+        return null;
+    }
+
+    /** 기본 주소 + 공백 + 상세 주소 (상세 주소가 없으면 기본 주소만) */
+    static String fullAddress(String base, String detail) {
+        return (base.trim() + " " + detail.trim()).trim();
+    }
+
     /** 랜딩에서 누른 시작 버튼을 기억한다. 알 수 없는 값은 무시한다. */
     public void rememberStartIntent(String intent) {
         if (INTENT_HERO_IMAGE.equals(intent)) session.setStartIntent(intent);
@@ -92,10 +104,10 @@ public class MemberService {
         return consumeStartPath();
     }
 
-    /** 회원과 매장(회원당 1개)을 함께 만든다. 약관 동의 여부는 컨트롤러가 먼저 확인한다. */
+    /** 회원과 매장(회원당 1개)을 함께 만든다. 약관 동의·주소 검사는 컨트롤러가 먼저 확인한다. */
     @Transactional
     public String signup(String memberName, String email, String password, String storeName, String category,
-            String phone) {
+            String phone, String addressBase, String addressDetail) {
         Member member = new Member();
         member.setMemberName(memberName.trim());
         member.setEmail(email.trim());
@@ -107,6 +119,7 @@ public class MemberService {
         Store store = new Store();
         store.setStoreName(storeName.trim());
         store.setCategory(category);
+        store.setAddress(fullAddress(addressBase, addressDetail));
         storeMapper.insertStore(member.getMemberId(), store);
 
         session.setMemberId(member.getMemberId());
