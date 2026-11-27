@@ -29,6 +29,7 @@ public class SalesService {
 
     private final RequestData data;
     private final SalesMapper salesMapper;
+    private final NotificationService notificationService;
 
     /** 업로드에서 읽은 한 줄. productId는 매장 상품과 이름이 일치할 때만 채워진다. */
     public record RawRow(String date, String menuName, Long productId, Integer quantity, Long amount) {
@@ -91,6 +92,11 @@ public class SalesService {
                 .uploadedAt(LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS)).build();
         salesMapper.insertUpload(upload);
         sales.forEach(sale -> salesMapper.insertSale(upload.getUploadId(), sale));
+        // 개선 방향은 그 화면을 열 때 새 업로드 기준으로 다시 분석한다 (InsightService.current). 안 읽은 안내가 있으면 겹쳐 쌓지 않는다.
+        if (!notificationService.hasUnread(NotificationService.TYPE_NEW_INSIGHT)) {
+            notificationService.create(null, NotificationService.TYPE_NEW_INSIGHT,
+                    "새 매출 데이터로 AI 개선 방향을 다시 볼 수 있어요", null);
+        }
         data.clear();
         return sales.size();
     }

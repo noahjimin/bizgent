@@ -24,6 +24,8 @@ public class MemberService {
 
     /** 랜딩의 "매장 대표 이미지 무료 생성하기"로 들어오면 로그인 후 매장 화면에서 AI 이미지 카드를 연다. */
     public static final String INTENT_HERO_IMAGE = "heroImage";
+    /** 랜딩 요금 안내의 "Pro로 시작하기": 로그인 후 요금제 화면에서 Pro 카드를 강조한다 (결제 팝업은 열지 않음) */
+    public static final String INTENT_SUBSCRIBE = "subscribe";
 
     public static final PasswordEncoder PASSWORDS = new BCryptPasswordEncoder();
 
@@ -86,7 +88,7 @@ public class MemberService {
 
     /** 랜딩에서 누른 시작 버튼을 기억한다. 알 수 없는 값은 무시한다. */
     public void rememberStartIntent(String intent) {
-        if (INTENT_HERO_IMAGE.equals(intent)) session.setStartIntent(intent);
+        if (INTENT_HERO_IMAGE.equals(intent) || INTENT_SUBSCRIBE.equals(intent)) session.setStartIntent(intent);
     }
 
     /**
@@ -168,10 +170,11 @@ public class MemberService {
     }
 
     private String consumeStartPath() {
-        if (INTENT_HERO_IMAGE.equals(session.getStartIntent())) {
-            session.setStartIntent(null);
+        String intent = session.getStartIntent();
+        session.setStartIntent(null);
+        if (INTENT_HERO_IMAGE.equals(intent)) {
             return "/store?imageCard=open";
         }
-        return "/";
+        return INTENT_SUBSCRIBE.equals(intent) ? "/subscription?plan=pro" : "/";
     }
 }

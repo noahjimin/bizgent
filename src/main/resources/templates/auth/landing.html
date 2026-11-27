@@ -335,7 +335,7 @@
 
       <div class="mt-[40px] grid w-full grid-cols-1 gap-[20px] text-left md:grid-cols-2">
         <div class="flex flex-col gap-[20px] rounded-[20px] border border-[#e5eaf1] bg-white p-[28px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
-          <h3 class="font-bold text-[20px] text-[#172033]">무료 플랜</h3>
+          <h3 class="font-bold text-[20px] text-[#172033]">Free</h3>
           <p class="font-bold text-[32px] text-[#172033]">0원</p>
           <div class="h-px w-full bg-[#eef1f5]"></div>
           <ul class="flex flex-col gap-[14px]">
@@ -349,7 +349,7 @@
         <div class="relative flex flex-col gap-[20px] overflow-hidden rounded-[20px] border-2 border-[#2563eb] bg-white p-[28px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
           <div class="absolute top-0 right-0 left-0 h-[6px] bg-[linear-gradient(90deg,#2563eb_25%,#14b8a6_75%)]" aria-hidden="true"></div>
           <div class="flex items-center justify-between">
-            <h3 class="font-bold text-[20px] text-[#172033]">구독 플랜</h3>
+            <h3 class="font-bold text-[20px] text-[#172033]">Pro</h3>
             <span class="font-bold rounded-full bg-[#ddf8f3] px-[10px] py-[6px] text-[12px] text-[#0f766e]">추천</span>
           </div>
           <p class="font-bold text-[32px] text-[#172033]">월 9,900원</p>
@@ -361,12 +361,15 @@
               <span class="font-medium text-[15px] text-[#172033]" th:text="${f}"></span>
             </li>
           </ul>
+          <!-- 로그인(가입) 후 요금제 화면에서 Pro 카드를 강조한다 -->
+          <button type="button" data-signup="subscribe"
+                  class="btn-primary mt-auto h-[48px] w-full rounded-[12px] border-[1.5px] border-[#2563eb] bg-white text-[16px] font-semibold text-[#2563eb] hover:bg-[#eff6ff]">Pro로 시작하기</button>
         </div>
       </div>
 
       <button type="button" data-signup="start"
               class="btn-primary mt-[32px] h-[48px] rounded-full bg-[#2563eb] px-[28px] text-[16px] font-semibold text-white shadow-[0px_10px_24px_0px_rgba(37,99,235,0.2)]">무료로 시작하기</button>
-      <p class="font-normal mt-[14px] text-[13px] text-[#667085]">가입 후 구독 관리 화면에서 언제든 플랜을 바꿀 수 있어요. 시연 버전에서는 실제 결제가 이루어지지 않아요.</p>
+      <p class="font-normal mt-[14px] text-[13px] text-[#667085]">가입 후 요금제 화면에서 언제든 플랜을 바꿀 수 있어요. 시연 버전에서는 실제 결제가 이루어지지 않아요.</p>
     </div>
   </section>
 
@@ -426,7 +429,8 @@
     const btn = e.target.closest("[data-signup]");
     if (!btn) return;
     e.preventDefault();
-    location.href = btn.dataset.signup === "heroImage" ? "/login?intent=heroImage" : "/login";
+    const intent = btn.dataset.signup;
+    location.href = intent === "heroImage" || intent === "subscribe" ? `/login?intent=${intent}` : "/login";
   });
 
   // 상단 메뉴: 어두운 구역(히어로·OUR WAY·스크롤 문구)을 지나거나 모바일 메뉴를 열면 흰 배경(data-solid)
@@ -761,10 +765,10 @@
 <div id="info-faq-body" class="flex flex-col gap-[10px]">
   <details th:each="q, st : ${ {
         {'무료로 몇 번 이용할 수 있나요?', '매달 캠페인 ' + freePlan.monthlyCampaignLimit + '회까지 무료로 이용할 수 있어요. 새 캠페인을 시작할 때 1회씩 차감돼요.'},
-        {'채널은 몇 개까지 선택할 수 있나요?', '무료·구독 플랜 모두 캠페인마다 게시 채널을 최대 ' + freePlan.maxChannelCount + '개까지 고를 수 있어요. 인스타그램, 블로그, 당근마켓, 카카오톡 채널 등에서 선택해요.'},
+        {'채널은 몇 개까지 선택할 수 있나요?', 'Free·Pro 플랜 모두 캠페인마다 게시 채널을 최대 ' + freePlan.maxChannelCount + '개까지 고를 수 있어요. 인스타그램, 블로그, 당근마켓, 카카오톡 채널 등에서 선택해요.'},
         {'시안은 몇 개 받을 수 있나요?', '무료·구독 모두 A/B 2종 시안을 받아요. 여러 시안을 함께 골라 게시할 수 있고, 문구·해시태그를 직접 고치거나 이미지를 내려받을 수 있어요.'},
         {'매출 데이터는 어떻게 올리나요?', '성과분석 화면에서 엑셀/CSV 파일, 영수증 사진, 직접 입력 중 편한 방법으로 올리면 돼요.'},
-        {'구독하면 무엇이 달라지나요?', '월 9,900원 구독 플랜에서는 월 캠페인 이용 횟수가 ' + proPlan.monthlyCampaignLimit + '회로 늘어나고, AI 기획 재분석, AI 문구 대안, AI 이미지 수정, 참고 이미지 활용을 쓸 수 있어요.'}
+        {'구독하면 무엇이 달라지나요?', '월 9,900원 Pro 플랜에서는 월 캠페인 이용 횟수가 ' + proPlan.monthlyCampaignLimit + '회로 늘어나고, AI 기획 재분석, AI 문구 대안, AI 이미지 수정, 참고 이미지 활용을 쓸 수 있어요.'}
       } }" class="group rounded-[14px] border border-[#e5eaf1] bg-white open:border-[#bfdbfe] open:bg-[#f8fbff]" th:open="${st.first}">
     <summary class="font-bold flex cursor-pointer list-none items-center justify-between gap-[12px] px-[18px] py-[16px] text-[16px] text-[#172033] [&::-webkit-details-marker]:hidden">
       <span th:text="${q[0]}"></span>

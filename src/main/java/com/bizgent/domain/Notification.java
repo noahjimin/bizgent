@@ -16,6 +16,8 @@ public class Notification {
 
     private Long notificationId;
     private Long campaignId;
+    /** NOTIFICATION_TYPE: NotificationService.TYPE_* */
+    private String type;
     private String message;
     private LocalDateTime dueAt;
     private boolean read;

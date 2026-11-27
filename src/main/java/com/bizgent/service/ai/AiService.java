@@ -61,9 +61,14 @@ public interface AiService {
             Long productId) {
     }
 
-    /** 분석 대상 캠페인. role: 대상 / Good / Bad */
+    /** 분석 대상 캠페인. role: 대상 / Good / Bad / 후보. salesChange·after: 대상 메뉴 매출 증가율·게시 후 7일 대상 메뉴 매출 */
     record CampaignBrief(Long campaignId, String title, LocalDateTime publishedAt, String channels, String imageUrl,
-            String role) {
+            String role, String menuNames, Integer salesChange, long after) {
+
+        /** 게시 후 7일 기간의 마지막 날 */
+        public LocalDateTime getPeriodEnd() {
+            return publishedAt == null ? null : publishedAt.plusDays(6);
+        }
     }
 
     /** Good/Bad 카드. salesChange: 대상 메뉴 매출 증가율(게시 전 7일 대비 게시 후 7일), 반응 수치는 예시 데이터 */
@@ -71,8 +76,12 @@ public interface AiService {
             long before, long after, int likes, int comments, int shares, int saves, int reach, String reason) {
     }
 
-    /** 두 캠페인 지표 막대. goodPct·badPct: 둘 중 큰 값을 100으로 본 막대 길이 */
-    record MetricBar(String label, String goodText, String badText, int goodPct, int badPct, boolean sample) {
+    /**
+     * 두 캠페인 지표 카드. goodPct·badPct: 둘 중 큰 값을 100으로 본 막대 길이,
+     * diffText: Good이 Bad보다 얼마나 다른지 (예: "Good이 42% 높음 · 1.4배", 증가율은 "%p")
+     */
+    record MetricBar(String label, String goodText, String badText, int goodPct, int badPct, boolean sample,
+            String diffText) {
     }
 
     /** "무엇이 달랐나요?" 표의 한 줄 */
@@ -93,9 +102,7 @@ public interface AiService {
     /** Good/Bad 두 캠페인의 지표 막대. 저장된 분석(INSIGHT_CAMPAIGN)을 다시 보여 줄 때도 같은 값으로 그린다. */
     static List<MetricBar> metricBars(CampaignComparison g, CampaignComparison b) {
         return List.of(
-                bar("대상 메뉴 매출 증가율", signed(g.salesChange()), signed(b.salesChange()),
-                        Math.max(0, g.salesChange() == null ? 0 : g.salesChange()),
-                        Math.max(0, b.salesChange() == null ? 0 : b.salesChange()), false),
+                rateBar(g.salesChange(), b.salesChange()),
                 bar("게시 후 7일 매출", String.format("%,d원", g.after()), String.format("%,d원", b.after()), g.after(), b.after(), false),
                 bar("좋아요", String.format("%,d", g.likes()), String.format("%,d", b.likes()), g.likes(), b.likes(), true),
                 bar("저장", String.format("%,d", g.saves()), String.format("%,d", b.saves()), g.saves(), b.saves(), true),
@@ -104,8 +111,26 @@ public interface AiService {
 
     private static MetricBar bar(String label, String goodText, String badText, long good, long bad, boolean sample) {
         long max = Math.max(good, bad);
+        String diff;
+        if (bad <= 0 || good == bad) {
+            diff = good == bad ? "차이 없음" : "Bad 값이 없어 비교할 수 없음";
+        } else {
+            long pct = Math.round((good - bad) * 100.0 / bad);
+            // 차이가 10% 미만이면 배수가 "1.0배"로 보여 헷갈리므로 %만 쓴다.
+            diff = "Good이 " + Math.abs(pct) + "% " + (pct >= 0 ? "높음" : "낮음")
+                    + (Math.abs(pct) >= 10 ? " · " + String.format("%.1f", (double) good / bad) + "배" : "");
+        }
         return new MetricBar(label, goodText, badText, max == 0 ? 0 : (int) Math.round(good * 100.0 / max),
-                max == 0 ? 0 : (int) Math.round(bad * 100.0 / max), sample);
+                max == 0 ? 0 : (int) Math.round(bad * 100.0 / max), sample, diff);
+    }
+
+    /** 증가율끼리는 배수 대신 %p 차이로 비교한다 (음수 증가율도 있어서). 막대는 0 미만을 0으로 본다. */
+    private static MetricBar rateBar(Integer g, Integer b) {
+        long gv = Math.max(0, g == null ? 0 : g), bv = Math.max(0, b == null ? 0 : b), max = Math.max(gv, bv);
+        String diff = g == null || b == null ? "비교할 수 없음"
+                : g.equals(b) ? "차이 없음" : "Good이 " + Math.abs(g - b) + "%p " + (g > b ? "높음" : "낮음");
+        return new MetricBar("대상 메뉴 매출 증가율", signed(g), signed(b), max == 0 ? 0 : (int) Math.round(gv * 100.0 / max),
+                max == 0 ? 0 : (int) Math.round(bv * 100.0 / max), false, diff);
     }
 
     private static String signed(Integer pct) {

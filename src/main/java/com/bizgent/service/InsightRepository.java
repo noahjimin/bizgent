@@ -2,6 +2,7 @@ package com.bizgent.service;
 
 import java.time.LocalDateTime;
 import java.util.ArrayList;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Map;
 import java.util.stream.Collectors;
@@ -67,25 +68,36 @@ public class InsightRepository {
         if (compare) {
             mapper.insertCampaign(comparisonRow(id, "GOOD", r.good()));
             mapper.insertCampaign(comparisonRow(id, "BAD", r.bad()));
+            // Good·Bad 외 비교 후보도 남겨 "어떻게 골랐나요?"에서 후보 전체를 보여 준다 (역할 TARGET)
+            for (CampaignRow c : candidates) {
+                Long cid = c.campaign().getCampaignId();
+                if (!cid.equals(r.good().campaignId()) && !cid.equals(r.bad().campaignId())) {
+                    mapper.insertCampaign(targetRow(id, cid, c));
+                }
+            }
         } else {
             for (CampaignBrief t : r.targets()) {
                 CampaignRow c = candidates.stream().filter(x -> x.campaign().getCampaignId().equals(t.campaignId()))
                         .findFirst().orElse(null);
-                InsightCampaignRow.InsightCampaignRowBuilder b = InsightCampaignRow.builder().insightId(id)
-                        .campaignId(t.campaignId()).compareRole("TARGET");
-                if (c != null) {
-                    List<Post> posts = c.campaign().getPosts();
-                    b.salesChangeRate(c.change()).beforeAmount(c.before()).afterAmount(c.after())
-                            .likeSum(posts.stream().mapToInt(Post::getLikes).sum())
-                            .commentSum(posts.stream().mapToInt(Post::getComments).sum())
-                            .shareSum(posts.stream().mapToInt(Post::getShares).sum())
-                            .saveSum(posts.stream().mapToInt(Post::getSaves).sum())
-                            .reachSum(posts.stream().mapToInt(Post::getReach).sum());
-                }
-                mapper.insertCampaign(b.build());
+                mapper.insertCampaign(targetRow(id, t.campaignId(), c));
             }
         }
         return id;
+    }
+
+    private static InsightCampaignRow targetRow(Long insightId, Long campaignId, CampaignRow c) {
+        InsightCampaignRow.InsightCampaignRowBuilder b = InsightCampaignRow.builder().insightId(insightId)
+                .campaignId(campaignId).compareRole("TARGET");
+        if (c != null) {
+            List<Post> posts = c.campaign().getPosts();
+            b.salesChangeRate(c.change()).beforeAmount(c.before()).afterAmount(c.after())
+                    .likeSum(posts.stream().mapToInt(Post::getLikes).sum())
+                    .commentSum(posts.stream().mapToInt(Post::getComments).sum())
+                    .shareSum(posts.stream().mapToInt(Post::getShares).sum())
+                    .saveSum(posts.stream().mapToInt(Post::getSaves).sum())
+                    .reachSum(posts.stream().mapToInt(Post::getReach).sum());
+        }
+        return b.build();
     }
 
     private void saveItems(Long insightId, String category, List<Suggestion> items) {
@@ -126,8 +138,16 @@ public class InsightRepository {
             CampaignComparison good = compare ? comparison(store, byId, role(cs, "GOOD")) : null;
             CampaignComparison bad = compare ? comparison(store, byId, role(cs, "BAD")) : null;
             List<CampaignBrief> targets = compare
-                    ? List.of(brief(byId, role(cs, "GOOD"), "Good"), brief(byId, role(cs, "BAD"), "Bad"))
-                    : cs.stream().filter(c -> "TARGET".equals(c.getCompareRole())).map(c -> brief(byId, c, "대상")).toList();
+                    ? List.of(brief(store, byId, role(cs, "GOOD"), "Good"), brief(store, byId, role(cs, "BAD"), "Bad"))
+                    : cs.stream().filter(c -> "TARGET".equals(c.getCompareRole())).map(c -> brief(store, byId, c, "대상")).toList();
+            // 비교 후보: 증가율 높은 순 (증가율 없는 후보는 맨 뒤)
+            List<InsightReport.Candidate> candidates = compare ? cs.stream()
+                    .sorted(Comparator.comparing(InsightCampaignRow::getSalesChangeRate,
+                            Comparator.nullsFirst(Comparator.<Integer>naturalOrder())).reversed())
+                    .map(c -> new InsightReport.Candidate(c.getCampaignId(),
+                            byId.containsKey(c.getCampaignId()) ? byId.get(c.getCampaignId()).getTitle() : "삭제된 캠페인",
+                            c.getSalesChangeRate(), roleLabel(c.getCompareRole())))
+                    .toList() : List.of();
             Insights result = new Insights(compare ? "enough" : "early", r.getHeadline(), r.getSummary(), targets,
                     r.getSalesFrom(), r.getSalesTo(), suggestions(its, "STRENGTH"), suggestions(its, "IMPROVEMENT"),
                     suggestions(its, "SLOW_MENU"), good, bad,
@@ -136,7 +156,8 @@ public class InsightRepository {
                             .map(d -> new Difference(d.getItemName(), d.getGoodValue(), d.getBadValue())).toList(),
                     r.getConclusion() == null ? null
                             : new Conclusion(r.getConclusion(), codes.goalName(r.getConclusionGoalCode()), r.getConclusionProductId()));
-            reports.add(new InsightReport(r.getInsightId(), r.getCreatedAt(), r.getBaseUploadId(), result));
+            reports.add(new InsightReport(r.getInsightId(), r.getCreatedAt(), r.getBaseUploadId(), result,
+                    r.getCandidateCount(), candidates));
         }
         return reports;
     }
@@ -153,10 +174,21 @@ public class InsightRepository {
         return rows.stream().filter(r -> role.equals(r.getCompareRole())).findFirst().orElse(null);
     }
 
-    private static CampaignBrief brief(Map<Long, Campaign> byId, InsightCampaignRow r, String role) {
+    private static String roleLabel(String compareRole) {
+        return "GOOD".equals(compareRole) ? "Good" : "BAD".equals(compareRole) ? "Bad" : "후보";
+    }
+
+    private static CampaignBrief brief(Store store, Map<Long, Campaign> byId, InsightCampaignRow r, String role) {
         Campaign c = r == null ? null : byId.get(r.getCampaignId());
         return new CampaignBrief(r == null ? null : r.getCampaignId(), c == null ? "" : c.getTitle(),
-                c == null ? null : c.getPublishedAt(), c == null ? "-" : channels(c), c == null ? "" : c.getThumbnail(), role);
+                c == null ? null : c.getPublishedAt(), c == null ? "-" : channels(c), c == null ? "" : c.getThumbnail(), role,
+                menus(store, c), r == null ? null : r.getSalesChangeRate(), r == null ? 0 : r.getAfterAmount());
+    }
+
+    private static String menus(Store store, Campaign c) {
+        String names = c == null ? "" : String.join(", ",
+                c.getProductIds().stream().map(store::productName).filter(n -> !n.isEmpty()).toList());
+        return names.isEmpty() ? "-" : names;
     }
 
     private static CampaignComparison comparison(Store store, Map<Long, Campaign> byId, InsightCampaignRow r) {
@@ -164,10 +196,8 @@ public class InsightRepository {
             return null;
         }
         Campaign c = byId.get(r.getCampaignId());
-        String menus = c == null ? "-" : String.join(", ",
-                c.getProductIds().stream().map(store::productName).filter(n -> !n.isEmpty()).toList());
         return new CampaignComparison(r.getCampaignId(), c == null ? "" : c.getTitle(), c == null ? "-" : channels(c),
-                menus.isEmpty() ? "-" : menus, r.getSalesChangeRate(), r.getBeforeAmount(), r.getAfterAmount(),
+                menus(store, c), r.getSalesChangeRate(), r.getBeforeAmount(), r.getAfterAmount(),
                 nz(r.getLikeSum()), nz(r.getCommentSum()), nz(r.getShareSum()), nz(r.getSaveSum()), nz(r.getReachSum()),
                 r.getReason());
     }

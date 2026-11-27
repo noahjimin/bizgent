@@ -32,6 +32,7 @@ import com.bizgent.mapper.CampaignMapper;
 import com.bizgent.mapper.InsightMapper;
 import com.bizgent.mapper.MemberMapper;
 import com.bizgent.mapper.NotificationMapper;
+import com.bizgent.mapper.NotificationSettingMapper;
 import com.bizgent.mapper.SalesMapper;
 import com.bizgent.mapper.StoreMapper;
 import com.bizgent.mapper.row.StoreImageRow;
@@ -57,6 +58,7 @@ public class DemoSeed implements ApplicationRunner {
     private final StoreMapper storeMapper;
     private final CampaignMapper campaignMapper;
     private final NotificationMapper notificationMapper;
+    private final NotificationSettingMapper notificationSettingMapper;
     private final SalesMapper salesMapper;
     private final InsightMapper insightMapper;
     private final CampaignRepository campaignRepository;
@@ -67,7 +69,8 @@ public class DemoSeed implements ApplicationRunner {
     private final String demoPassword;
 
     public DemoSeed(MemberMapper memberMapper, StoreMapper storeMapper, CampaignMapper campaignMapper,
-            NotificationMapper notificationMapper, SalesMapper salesMapper, InsightMapper insightMapper,
+            NotificationMapper notificationMapper, NotificationSettingMapper notificationSettingMapper,
+            SalesMapper salesMapper, InsightMapper insightMapper,
             CampaignRepository campaignRepository, InsightRepository insightRepository, InsightService insightService,
             PlatformTransactionManager transactionManager, @Value("${bizgent.demo.email}") String demoEmail,
             @Value("${bizgent.demo.password}") String demoPassword) {
@@ -75,6 +78,7 @@ public class DemoSeed implements ApplicationRunner {
         this.storeMapper = storeMapper;
         this.campaignMapper = campaignMapper;
         this.notificationMapper = notificationMapper;
+        this.notificationSettingMapper = notificationSettingMapper;
         this.salesMapper = salesMapper;
         this.insightMapper = insightMapper;
         this.campaignRepository = campaignRepository;
@@ -145,6 +149,7 @@ public class DemoSeed implements ApplicationRunner {
             storeMapper.deleteStore(storeId);
         }
         notificationMapper.deleteByMember(memberId);
+        notificationSettingMapper.deleteByMember(memberId);
         memberMapper.deleteUsage(memberId);
         memberMapper.deleteSubscriptions(memberId);
     }
@@ -231,6 +236,7 @@ public class DemoSeed implements ApplicationRunner {
         String scone = UNSPLASH + "photo-1555507036-ab1f4038808a?auto=format&fit=crop&w=1200&q=80";
         String cake = UNSPLASH + "photo-1565958011703-44f9829ba187?auto=format&fit=crop&w=1200&q=80";
 
+        // 예시 반응(좋아요·저장·도달)은 대상 메뉴 매출 증가율 순서(추석 > 9월 신메뉴 > 크루아상 > 10월 신메뉴)와 같은 방향으로 맞춘다.
         // 목업의 "네이버 플레이스"는 CHANNEL 목록에 없어 "블로그"로 바꿨다.
         Campaign c1 = published("10월 신메뉴 프로모션", LocalDateTime.of(2026, 10, 5, 9, 0), "봄 시즌 신메뉴 알리기",
                 ids.get(1L), new AiPlan("부드러운 봄날의 한 잔", "감성적인 카페를 찾는 20~30대 직장인",
@@ -242,8 +248,8 @@ public class DemoSeed implements ApplicationRunner {
                 new Draft("B", "블로그", "고소한 에스프레소와 부드러운 수제 크림이 어우러진 봄 시즌 라떼입니다.",
                         new ArrayList<>(List.of("성수동카페", "신메뉴")), latte))));
         c1.setSelectedDraftKeys(new ArrayList<>(List.of("A", "B")));
-        c1.setPosts(new ArrayList<>(List.of(new Post("인스타그램", "A", Post.SUCCESS).reactions(412, 38, 21, 97, 4100),
-                new Post("블로그", "B", Post.SUCCESS).reactions(186, 22, 9, 41, 1830))));
+        c1.setPosts(new ArrayList<>(List.of(new Post("인스타그램", "A", Post.SUCCESS).reactions(130, 10, 5, 22, 1300),
+                new Post("블로그", "B", Post.SUCCESS).reactions(60, 5, 2, 10, 600))));
         c1.getImage().getRatios().putAll(Map.of("인스타그램", "1:1", "블로그", "1:1"));
 
         Campaign c2 = published("9월 신메뉴 프로모션", LocalDateTime.of(2026, 9, 18, 14, 0), "평일 오후 방문 늘리기",
@@ -252,7 +258,7 @@ public class DemoSeed implements ApplicationRunner {
                 List.of("인스타그램", "카카오톡 채널"), false, "포근하고 차분한 분위기", "커피와 스콘 세트");
         c2.setDrafts(new ArrayList<>(List.of(new Draft("A", "카카오톡 채널",
                 "오후 2시부터 5시까지, 커피와 바닐라빈 스콘 세트로 잠깐의 여유를 즐겨보세요.", new ArrayList<>(), scone))));
-        c2.setPosts(new ArrayList<>(List.of(new Post("카카오톡 채널", "A", Post.SUCCESS).reactions(154, 12, 33, 28, 1650))));
+        c2.setPosts(new ArrayList<>(List.of(new Post("카카오톡 채널", "A", Post.SUCCESS).reactions(410, 30, 38, 96, 4100))));
         c2.getImage().getRatios().put("카카오톡 채널", "4:5");
 
         Campaign c3 = published("추석 할인 이벤트", LocalDateTime.of(2026, 9, 12, 18, 30), "주말 디저트 판매 늘리기",
@@ -262,7 +268,7 @@ public class DemoSeed implements ApplicationRunner {
         c3.setDrafts(new ArrayList<>(List.of(new Draft("A", "인스타그램",
                 "이번 주말 한정 10% 할인! 제철 딸기를 가득 올린 생크림 케이크로 달콤하게 쉬어가세요. 매장에 방문해 만나보세요.",
                 new ArrayList<>(List.of("딸기케이크", "성수데이트", "모먼트카페")), cake))));
-        c3.setPosts(new ArrayList<>(List.of(new Post("인스타그램", "A", Post.SUCCESS).reactions(298, 31, 18, 76, 2870))));
+        c3.setPosts(new ArrayList<>(List.of(new Post("인스타그램", "A", Post.SUCCESS).reactions(520, 46, 31, 132, 5200))));
         c3.getImage().getRatios().put("인스타그램", "4:5");
 
         Campaign c5 = published("크루아상 아침 세트 안내", LocalDateTime.of(2026, 9, 26, 8, 0), "아침 방문 늘리기",
@@ -271,7 +277,7 @@ public class DemoSeed implements ApplicationRunner {
                 List.of("블로그"), false, "따뜻한 아침 햇살", "크루아상과 커피 세트");
         c5.setDrafts(new ArrayList<>(List.of(new Draft("A", "블로그",
                 "갓 구운 크루아상과 아메리카노로 하루를 시작해 보세요. 오전 8시부터 매장에서 만나보세요.", new ArrayList<>(), scone))));
-        c5.setPosts(new ArrayList<>(List.of(new Post("블로그", "A", Post.SUCCESS).reactions(121, 9, 6, 33, 1290))));
+        c5.setPosts(new ArrayList<>(List.of(new Post("블로그", "A", Post.SUCCESS).reactions(240, 18, 12, 58, 2400))));
         c5.getImage().getRatios().put("블로그", "1:1");
 
         // 작성 중인 캠페인 (2단계 AI 기획부터 이어서 작성)

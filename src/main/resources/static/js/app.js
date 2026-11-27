@@ -77,7 +77,7 @@
     if (confirmEl && !confirmEl.hidden) return confirmCancel();
     const open = Array.from(document.querySelectorAll("[data-modal]")).filter((m) => !m.hidden && m.dataset.escape !== "off");
     if (open.length) BG.closeModal(open[open.length - 1]);
-    closeSettingsMenu();
+    closeSettingsMenu(true);
     closeNotificationMenu();
   });
 
@@ -93,7 +93,7 @@
   };
 
   /* ---------- 구독 ---------- */
-  // 모든 "플랜 업그레이드" 버튼의 단일 진입점: 구독 관리 화면(SCR-U-010)으로 보낸다. 실제 전환은 그 화면의 구독하기 폼이 한다.
+  // 모든 "플랜 업그레이드" 버튼의 단일 진입점: 요금제 화면(SCR-U-010)으로 보낸다. 실제 전환은 그 화면의 모의 결제 팝업이 한다.
   BG.requestSubscribe = function () {
     location.href = "/subscription";
   };
@@ -161,12 +161,21 @@
   const SUB_W = 240;
   let menuAnchor = null;
 
-  function closeSettingsMenu() {
+  function closeSettingsMenu(returnFocus) {
     const menu = document.getElementById("settings-menu");
-    if (!menu) return;
+    if (!menu || menu.hidden) return;
     menu.hidden = true;
+    menuAnchor?.setAttribute("aria-expanded", "false");
+    if (returnFocus) menuAnchor?.focus();
     menuAnchor = null;
     toggleSubmenu(false);
+  }
+
+  // 지금 키보드로 오갈 수 있는 항목 (하위 메뉴는 열려 있을 때만)
+  function settingsItems(inSub) {
+    const menu = document.getElementById("settings-menu");
+    const sub = menu.querySelector("[data-settings-sub]");
+    return Array.from(menu.querySelectorAll("[role=menuitem]")).filter((el) => (inSub ? sub.contains(el) : !sub.contains(el)));
   }
 
   function toggleSubmenu(open) {
@@ -178,11 +187,13 @@
     btn.setAttribute("aria-expanded", String(open));
   }
 
-  function openSettingsMenu(anchor) {
+  function openSettingsMenu(anchor, byKeyboard) {
     const menu = document.getElementById("settings-menu");
     if (!menu) return;
     if (menuAnchor === anchor) return closeSettingsMenu();
+    closeSettingsMenu();
     menuAnchor = anchor;
+    anchor.setAttribute("aria-expanded", "true");
     const r = anchor.getBoundingClientRect();
     const placement = anchor.dataset.settingsMenu;
     let left;
@@ -204,13 +215,15 @@
       wrap.classList.toggle("pl-[8px]", !subLeft);
     }
     menu.hidden = false;
+    if (byKeyboard) settingsItems(false)[0]?.focus();
   }
 
   document.addEventListener("click", (e) => {
     const anchor = e.target.closest("[data-settings-menu]");
     if (anchor) {
       e.preventDefault();
-      openSettingsMenu(anchor);
+      // Enter·Space로 누르면 click의 detail이 0이다 → 첫 항목에 포커스
+      openSettingsMenu(anchor, e.detail === 0);
       return;
     }
     const menu = document.getElementById("settings-menu");
@@ -219,8 +232,36 @@
       toggleSubmenu(document.querySelector("[data-settings-sub]").hidden);
       return;
     }
+    if (e.target.closest("[data-notification-settings-open]")) openNotificationSettings();
     if (e.target.closest("[data-settings-close]")) return closeSettingsMenu();
     if (!menu.contains(e.target)) closeSettingsMenu();
+  });
+
+  // 메뉴 키보드: ↑↓ 이동, Home/End, → 이용 현황 열기, ← 닫기, Esc 닫고 버튼으로, Tab 닫기
+  document.addEventListener("keydown", (e) => {
+    const menu = document.getElementById("settings-menu");
+    if (!menu || menu.hidden) return;
+    if (e.key === "Tab") return closeSettingsMenu();
+    if (e.key === "Escape") return; // 아래 공통 Esc 처리에서 닫고 포커스를 버튼으로 돌린다
+    const sub = menu.querySelector("[data-settings-sub]");
+    const inSub = sub.contains(document.activeElement);
+    const items = settingsItems(inSub);
+    const i = items.indexOf(document.activeElement);
+    let next = null;
+    if (e.key === "ArrowDown") next = items[(i + 1) % items.length];
+    else if (e.key === "ArrowUp") next = items[(i - 1 + items.length) % items.length];
+    else if (e.key === "Home") next = items[0];
+    else if (e.key === "End") next = items[items.length - 1];
+    else if (e.key === "ArrowRight" && document.activeElement.matches("[data-settings-sub-toggle]")) {
+      toggleSubmenu(true);
+      next = settingsItems(true)[0];
+    } else if (e.key === "ArrowLeft" && inSub) {
+      toggleSubmenu(false);
+      next = menu.querySelector("[data-settings-sub-toggle]");
+    }
+    if (!next) return;
+    e.preventDefault();
+    next.focus();
   });
   document.addEventListener("mouseover", (e) => {
     const menu = document.getElementById("settings-menu");
@@ -229,7 +270,7 @@
     if (subArea) toggleSubmenu(true);
     else if (e.target.closest("[role=menuitem]") && menu.contains(e.target) && !e.target.closest("[data-settings-sub]")) toggleSubmenu(false);
   });
-  window.addEventListener("resize", closeSettingsMenu);
+  window.addEventListener("resize", () => closeSettingsMenu());
 
   /* ---------- 알림 목록 ---------- */
   // 사이드바와 상단바의 알림 버튼이 같은 목록 하나를 공유한다.
@@ -274,12 +315,54 @@
     if (!item) return;
     try {
       await BG.postJson(`/api/notifications/${item.dataset.notificationId}/read`);
-      location.href = "/performance?upload=open";
+      location.href = item.dataset.href || "/performance?upload=open";
     } catch {
       BG.toast("알림을 열지 못했어요. 다시 시도해 주세요");
     }
   });
   window.addEventListener("resize", closeNotificationMenu);
+
+  /* ---------- 알림 설정 (계정 메뉴) ---------- */
+  // 열 때 서버 값으로 스위치를 맞추고, 스위치를 누르면 바로 저장한다. 실패하면 원래대로 돌린다.
+  function paintSettingSwitch(sw, on) {
+    sw.setAttribute("aria-checked", String(on));
+    const track = sw.querySelector("[data-switch-track]");
+    track.classList.toggle("bg-[#2563eb]", on);
+    track.classList.toggle("bg-[#d0d7e2]", !on);
+    const knob = sw.querySelector("[data-switch-knob]");
+    knob.classList.toggle("left-[18px]", on);
+    knob.classList.toggle("left-[2px]", !on);
+  }
+
+  async function openNotificationSettings() {
+    try {
+      const res = await fetch("/api/notifications/settings");
+      if (!res.ok) throw new Error(res.status);
+      for (const s of await res.json()) {
+        const sw = document.querySelector(`[data-notification-setting="${s.type}"]`);
+        if (sw) paintSettingSwitch(sw, s.enabled);
+      }
+      BG.openModal("notification-settings-modal");
+    } catch {
+      BG.toast("알림 설정을 불러오지 못했어요. 다시 시도해 주세요");
+    }
+  }
+
+  document.addEventListener("click", async (e) => {
+    const sw = e.target.closest("[data-notification-setting]");
+    if (!sw || sw.dataset.saving) return;
+    const on = sw.getAttribute("aria-checked") !== "true";
+    paintSettingSwitch(sw, on);
+    sw.dataset.saving = "1";
+    try {
+      await BG.postJson("/api/notifications/settings", { type: sw.dataset.notificationSetting, enabled: on });
+    } catch {
+      paintSettingSwitch(sw, !on);
+      BG.toast("알림 설정을 저장하지 못했어요. 다시 시도해 주세요");
+    } finally {
+      delete sw.dataset.saving;
+    }
+  });
 
   /* ---------- 선택 칩 ---------- */
   // <button data-chip aria-pressed="true|false"> 의 선택 모양을 바꾼다. (체크 아이콘은 [data-chip-check])

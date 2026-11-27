@@ -1,0 +1,58 @@
+package com.bizgent.service;
+
+import static org.junit.jupiter.api.Assertions.assertEquals;
+import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.when;
+
+import java.time.LocalDate;
+import java.util.ArrayList;
+import java.util.List;
+
+import org.junit.jupiter.api.Test;
+
+import com.bizgent.domain.Campaign;
+import com.bizgent.domain.CampaignStatus;
+import com.bizgent.domain.Sale;
+import com.bizgent.domain.Store;
+import com.bizgent.service.SalesAnalysisService.Range;
+import com.bizgent.service.SalesAnalysisService.View;
+
+/** 캠페인 기간 대상 메뉴 매출: 선택 기간과 겹치는 캠페인의 게시 후 7일 전체 합계, 게시 전 7일 합계 대비 증감 */
+class SalesAnalysisLinkedTest {
+
+    private final RequestData data = mock(RequestData.class);
+    private final SalesAnalysisService service = new SalesAnalysisService(data);
+
+    @Test
+    void 기간_경계에_걸친_캠페인도_게시_후_7일_전체로_더하고_게시_전_7일과_비교한다() {
+        LocalDate d0 = LocalDate.of(2026, 9, 1);
+        List<Sale> sales = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            LocalDate d = d0.plusDays(i);
+            // 9/11부터 대상 메뉴(1번)가 하루 2,000원 → 게시 전 7일 1,000원/일
+            sales.add(new Sale((long) i, d, 1L, 1, d.isBefore(d0.plusDays(10)) ? 1000 : 2000, "manual"));
+        }
+        Campaign c = new Campaign();
+        c.setCampaignId(7L);
+        c.setStatus(CampaignStatus.PUBLISHED);
+        c.setPublishedAt(d0.plusDays(10).atTime(9, 0)); // 9/11 게시 → 게시 후 7일 9/11~9/17
+        c.setProductIds(List.of(1L));
+        Store store = new Store();
+        when(data.sales()).thenReturn(sales);
+        when(data.campaigns()).thenReturn(List.of(c));
+        when(data.store()).thenReturn(store);
+
+        // 9/14~9/30: 게시 후 7일 중 9/14~9/17만 기간 안이지만 7일 전체를 더한다
+        View v = service.analyze("custom", new Range(d0.plusDays(13), d0.plusDays(29)));
+        assertEquals(14_000, v.summary().linked());
+        assertEquals(100, v.summary().linkedChange(), "게시 전 7일 7,000원 대비 +100%");
+        assertEquals("좋음", v.bands().get(0).result());
+        assertEquals("2026-09-14", v.bands().get(0).x1(), "막대 위치는 기간 안으로 자른다");
+
+        // 게시 후 7일이 끝난 뒤의 기간: 겹치는 캠페인 없음
+        View later = service.analyze("custom", new Range(d0.plusDays(20), d0.plusDays(29)));
+        assertEquals(0, later.summary().linked());
+        assertEquals(null, later.summary().linkedChange());
+        assertEquals(0, later.bands().size());
+    }
+}

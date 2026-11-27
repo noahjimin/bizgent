@@ -44,18 +44,30 @@ public class SalesAnalysisService {
         }
     }
 
-    /** compareLabel: 증감 배지가 무엇과 비교한 값인지 (예: "직전 30일 대비") */
+    /**
+     * compareLabel: 증감 배지가 무엇과 비교한 값인지 (예: "직전 30일 대비").
+     * linked: 캠페인 기간 대상 메뉴 매출 = 선택 기간과 게시 후 7일이 겹치는 캠페인들의 게시 후 7일 대상 메뉴 매출 합계,
+     * linkedChange: 같은 캠페인들의 게시 전 7일 대상 메뉴 매출 합계 대비 증감(%)
+     */
     public record Summary(long revenue, Integer revenueChange, String compareLabel, long count, long avg, long linked,
-            int linkedShare) {
+            Integer linkedChange) {
     }
 
     public record DailyPoint(String key, String label, long amount) {
     }
 
-    public record Band(Long campaignId, String title, String x1, String x2) {
+    /** 간트 막대: x1·x2는 선택 기간 안으로 자른 위치, start·end는 실제 게시 후 7일, result·change는 CampaignRow 값 */
+    public record Band(Long campaignId, String title, String x1, String x2, String start, String end, String result,
+            Integer change) {
+
+        /** 막대 읽어 주기용 "9월 11일 ~ 9월 17일" (속성 처리기 안에서는 @fmt를 쓸 수 없다) */
+        public String periodLabel() {
+            LocalDate s = LocalDate.parse(start), e = LocalDate.parse(end);
+            return s.getMonthValue() + "월 " + s.getDayOfMonth() + "일 ~ " + e.getMonthValue() + "월 " + e.getDayOfMonth() + "일";
+        }
     }
 
-    /** status: 인기 / 보통 / 비인기 */
+    /** status: 인기 / 보통 / 느리게 팔림 */
     public record MenuRow(Product product, long quantity, long amount, int share, Integer change, String status) {
     }
 
@@ -80,6 +92,11 @@ public class SalesAnalysisService {
     public record View(LocalDate lastUpload, Range range, Summary summary, List<DailyPoint> series, List<Band> bands,
             List<MenuRow> menuRows, List<CampaignRow> campaignRows, List<CampaignRow> campaignDetails,
             List<WeekdayRow> weekdayRows) {
+
+        /** 상품별 '판매량 순' 보기 */
+        public List<MenuRow> menuRowsByQuantity() {
+            return menuRows.stream().sorted(Comparator.comparingLong(MenuRow::quantity).reversed()).toList();
+        }
     }
 
     /**
@@ -124,8 +141,6 @@ public class SalesAnalysisService {
                 .filter(c -> c.isPublished() && c.getPublishedAt() != null)
                 .toList();
         Range cur = current;
-        List<Campaign> untilEnd = published.stream()
-                .filter(c -> !c.getPublishedAt().toLocalDate().isAfter(cur.end().plusDays(1))).toList();
         List<Campaign> inPeriod = published.stream().filter(c -> {
             LocalDate p = c.getPublishedAt().toLocalDate();
             return !p.isBefore(cur.start().minusDays(1)) && !p.isAfter(cur.end().plusDays(1));
@@ -133,26 +148,26 @@ public class SalesAnalysisService {
 
         List<CampaignRow> details = campaignRows(data.store(), sales, published);
         List<CampaignRow> rows = details.stream().filter(r -> inPeriod.contains(r.campaign())).toList();
-        return new View(last, current, summary(sales, untilEnd, current, previous, compareLabel),
-                dailySeries(sales, current), bands(published, current), menuRows(sales, current, previous), rows,
+        // 게시 후 7일이 선택 기간과 겹치는 캠페인: 간트 막대와 '캠페인 기간 대상 메뉴 매출' 카드가 같은 목록을 쓴다.
+        List<CampaignRow> overlapping = details.stream().filter(r -> {
+            LocalDate p = r.campaign().getPublishedAt().toLocalDate();
+            return !r.periodEnd().isBefore(cur.start()) && !p.isAfter(cur.end());
+        }).toList();
+        return new View(last, current, summary(sales, overlapping, current, previous, compareLabel),
+                dailySeries(sales, current), bands(overlapping, current), menuRows(sales, current, previous), rows,
                 details, weekdayRows(sales, current));
     }
 
-    private Summary summary(List<Sale> sales, List<Campaign> campaigns, Range current, Range previous,
+    private Summary summary(List<Sale> sales, List<CampaignRow> campaigns, Range current, Range previous,
             String compareLabel) {
         List<Sale> cur = in(sales, current);
         long revenue = sum(cur, Sale::getAmount);
         long count = sum(cur, Sale::getQuantity);
-        long linked = 0;
-        for (Campaign c : campaigns) {
-            LocalDate p = c.getPublishedAt().toLocalDate();
-            Range win = new Range(p, p.plusDays(6));
-            linked += sum(cur.stream().filter(s -> c.getProductIds().contains(s.getProductId()) && win.contains(s.getSaleDate()))
-                    .toList(), Sale::getAmount);
-        }
+        long linked = campaigns.stream().mapToLong(CampaignRow::after).sum();
+        long linkedBefore = campaigns.stream().mapToLong(CampaignRow::before).sum();
         Integer change = previous == null ? null : pct(revenue, sum(in(sales, previous), Sale::getAmount));
         return new Summary(revenue, change, compareLabel, count, count == 0 ? 0 : Math.round((double) revenue / count), linked,
-                revenue == 0 ? 0 : (int) Math.round(linked * 100.0 / revenue));
+                pct(linked, linkedBefore));
     }
 
     private List<DailyPoint> dailySeries(List<Sale> sales, Range r) {
@@ -165,18 +180,16 @@ public class SalesAnalysisService {
         return out;
     }
 
-    /** 차트에 표시할 캠페인 진행 기간 (게시일부터 7일) */
-    private List<Band> bands(List<Campaign> campaigns, Range r) {
-        return campaigns.stream().map(c -> {
-            LocalDate start = c.getPublishedAt().toLocalDate();
-            LocalDate end = start.plusDays(6);
-            if (end.isBefore(r.start()) || start.isAfter(r.end())) {
-                return null;
-            }
-            return new Band(c.getCampaignId(), c.getTitle(),
+    /** 그래프 아래 간트에 표시할 캠페인 진행 기간 (게시일부터 7일, 선택 기간과 겹치는 캠페인) */
+    private static List<Band> bands(List<CampaignRow> campaigns, Range r) {
+        return campaigns.stream().map(row -> {
+            LocalDate start = row.campaign().getPublishedAt().toLocalDate();
+            LocalDate end = row.periodEnd();
+            return new Band(row.campaign().getCampaignId(), row.campaign().getTitle(),
                     (start.isBefore(r.start()) ? r.start() : start).toString(),
-                    (end.isAfter(r.end()) ? r.end() : end).toString());
-        }).filter(b -> b != null).sorted(Comparator.comparing(Band::x1)).toList();
+                    (end.isAfter(r.end()) ? r.end() : end).toString(), start.toString(), end.toString(), row.result(),
+                    row.change());
+        }).sorted(Comparator.comparing(Band::start)).toList();
     }
 
     private List<MenuRow> menuRows(List<Sale> sales, Range current, Range previous) {
@@ -201,15 +214,38 @@ public class SalesAnalysisService {
 
         return rows.stream().map(b -> {
             String status = popular.contains(b.p().getProductId()) ? "인기"
-                    : b.p().getProductId().equals(lowest) ? "비인기" : "보통";
+                    : b.p().getProductId().equals(lowest) ? "느리게 팔림" : "보통";
             return new MenuRow(b.p(), b.quantity(), b.amount(), total == 0 ? 0 : (int) Math.round(b.amount() * 100.0 / total),
                     b.change(), status);
         }).toList();
     }
 
+    /** 홈 '이번 주 매출 요약': 마지막 매출일까지 7일(from~to) 매출과 그 전 7일 대비 증감(%) */
+    public record WeekSummary(long amount, Integer change, LocalDate from, LocalDate to) {
+    }
+
+    /** 성과분석 '최근 7일'과 같은 기준. 매출 데이터가 없으면 null */
+    public WeekSummary weekSummary() {
+        List<Sale> sales = data.sales();
+        if (sales.isEmpty()) {
+            return null;
+        }
+        LocalDate last = sales.stream().map(Sale::getSaleDate).max(Comparator.naturalOrder()).orElseThrow();
+        Range week = new Range(last.minusDays(6), last);
+        Range prev = new Range(last.minusDays(13), last.minusDays(7));
+        long amount = sum(in(sales, week), Sale::getAmount);
+        return new WeekSummary(amount, pct(amount, sum(in(sales, prev), Sale::getAmount)), week.start(), week.end());
+    }
+
     /** 게시한 캠페인별 대상 메뉴 매출 성과 (최근 게시 순). 개선 방향 분석에서 쓴다. */
     public List<CampaignRow> campaignResults(Store store, List<Campaign> campaigns, List<Sale> sales) {
         return campaignRows(store, sales, campaigns.stream().filter(c -> c.isPublished() && c.getPublishedAt() != null).toList());
+    }
+
+    /** 보관함 자세히 보기: 게시한 캠페인 하나의 게시 전후 7일 대상 메뉴 매출. 게시하지 않았으면 null */
+    public CampaignRow campaignResult(Campaign campaign) {
+        List<CampaignRow> rows = campaignResults(data.store(), List.of(campaign), data.sales());
+        return rows.isEmpty() ? null : rows.get(0);
     }
 
     private static List<CampaignRow> campaignRows(Store store, List<Sale> sales, List<Campaign> campaigns) {

@@ -41,6 +41,7 @@ public class WizardService {
     private final CampaignRepository repository;
     private final StoreService storeService;
     private final NotificationMapper notificationMapper;
+    private final NotificationService notificationService;
 
     /** 지금 작성 중인 캠페인 (없으면 null) */
     public Campaign activeDraft() {
@@ -250,18 +251,26 @@ public class WizardService {
         return draft;
     }
 
-    /** 게시 완료 카드의 "7일 뒤 알림 받기" (NOTIFICATION.DUE_AT) */
+    /**
+     * 게시 완료 카드의 "7일 뒤 알림 받기" (NOTIFICATION.DUE_AT).
+     * 알림 설정에서 성과 입력 알림을 꺼 두었으면 만들지 않는다.
+     *
+     * @return 켜려고 했지만 알림 설정 때문에 만들지 못했으면 true
+     */
     @Transactional
-    public void setReminder(Campaign campaign, boolean on) {
+    public boolean setReminder(Campaign campaign, boolean on) {
         notificationMapper.deleteByCampaign(campaign.getCampaignId(), NotificationService.TYPE_CAMPAIGN_RESULT);
+        campaign.setReminderAt(null);
         if (!on || campaign.getPublishedAt() == null) {
-            campaign.setReminderAt(null);
-            return;
+            return false;
         }
         LocalDateTime remindAt = campaign.getPublishedAt().plusDays(7);
+        if (!notificationService.create(campaign.getCampaignId(), NotificationService.TYPE_CAMPAIGN_RESULT,
+                "캠페인 성과와 매출을 입력할 시간이에요", remindAt)) {
+            return true;
+        }
         campaign.setReminderAt(remindAt);
-        notificationMapper.insert(data.member().getMemberId(), campaign.getCampaignId(),
-                NotificationService.TYPE_CAMPAIGN_RESULT, "캠페인 성과와 매출을 입력할 시간이에요", remindAt);
+        return false;
     }
 
     /** 단계를 확정하고 지금 입력값을 저장한다. */

@@ -5,8 +5,10 @@ import java.time.temporal.ChronoUnit;
 import java.util.ArrayList;
 import java.util.List;
 
+import org.springframework.http.HttpStatus;
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.server.ResponseStatusException;
 
 import com.bizgent.domain.Member;
 import com.bizgent.domain.Plan;
@@ -31,6 +33,12 @@ public class StoreService {
     private final FileStorage fileStorage;
     private final AiService aiService;
     private final CodeService codes;
+
+    public static final String HERO_INFO_REQUIRED = "AI가 매장에 맞는 이미지를 만들 수 있도록 주요 고객과 톤앤매너를 먼저 입력해 주세요.";
+
+    private static boolean isBlank(String s) {
+        return s == null || s.isBlank();
+    }
 
     public Store get() {
         return data.store();
@@ -91,10 +99,15 @@ public class StoreService {
      */
     @Transactional
     public List<GeneratedImage> generateHeroImages(StoreImageRequest request) {
+        // 저장된 매장 정보 기준 검사: 두 값은 Store에 담겨 aiService.generateStoreImages로 함께 넘어간다.
+        Store saved = data.store();
+        if (isBlank(saved.getTargetCustomer()) || isBlank(saved.getToneManner())) {
+            throw new ResponseStatusException(HttpStatus.BAD_REQUEST, HERO_INFO_REQUIRED);
+        }
         Member member = data.member();
         if (member.getRemainingStoreImages() <= 0) {
             throw new ForbiddenException(member.isFree()
-                    ? "이번 달 무료 생성 횟수를 모두 사용했어요. 구독하면 월 " + codes.pricePlan(Plan.PRO).getMonthlyImageLimit() + "회까지 만들 수 있어요"
+                    ? "이번 달 Free 플랜 생성 횟수를 모두 사용했어요. Pro 플랜은 월 " + codes.pricePlan(Plan.PRO).getMonthlyImageLimit() + "회까지 만들 수 있어요"
                     : "이번 달 생성 횟수를 모두 사용했어요. 다음 달 1일에 다시 만들 수 있어요");
         }
         String style = "일러스트".equals(request.style()) ? "일러스트" : "실사 사진";
@@ -102,7 +115,7 @@ public class StoreService {
         Store store = data.store();
         Long productId = request.productId() != null && store.findProduct(request.productId()) != null ? request.productId() : null;
         request = new StoreImageRequest(style, request.mood(), request.scene(), productId,
-                extra.length() > 300 ? extra.substring(0, 300) : extra);
+                extra.length() > 150 ? extra.substring(0, 150) : extra);
         List<GeneratedImage> images = aiService.generateStoreImages(store, request);
         // CREATED_AT(DATE)은 초 단위라, 같은 초에 다시 만들어도 다른 묶음으로 세도록 직전 생성 시각보다 뒤로 잡는다.
         LocalDateTime createdAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);

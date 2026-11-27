@@ -131,6 +131,11 @@ public class Campaign {
         return currentStep != null ? currentStep : getResumeStep();
     }
 
+    /** 보관함 작성 중 카드의 'N/6단계': 이어서 작성할 단계의 순번 (STEPS 기준, 1부터) */
+    public int getStepNumber() {
+        return STEPS.indexOf(getContinueStep()) + 1;
+    }
+
     /** 확정된 단계 이후로 이동할 수 있는 다음 단계 (3-2는 이미지 생성을 켠 경우에만) */
     public String nextStep(String step) {
         int next = STEPS.indexOf(step) + 1;

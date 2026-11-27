@@ -44,7 +44,7 @@
                placeholder="기타 선택시 예 : 캐주얼하고 유쾌한 분위기로 작성해주세요" aria-label="기타 채널 요청 사항"
                class="f-regular w-full rounded-[12px] border border-[#e5eaf1] bg-[#f7f9fc] px-[16px] py-[14px] text-[15px] text-[#172033] outline-none placeholder:text-[#667085] focus:border-[#2563eb] disabled:cursor-not-allowed">
         <p data-channel-notice role="status" class="f-regular w-full text-[13px] leading-[1.5] text-[#667085]"
-           th:text="|${me.free ? '무료' : '구독'} 플랜은 최대 ${limit}개 채널까지 선택 가능해요|"></p>
+           th:text="|${me.free ? 'Free' : 'Pro'} 플랜은 최대 ${limit}개 채널까지 선택 가능해요|"></p>
       </section>
 
       <section class="flex w-full flex-col gap-[12px] rounded-[18px] border border-[#cdefe9] bg-[#eefbf8] p-[20px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">

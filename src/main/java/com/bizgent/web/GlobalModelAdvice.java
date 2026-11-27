@@ -62,6 +62,8 @@ public class GlobalModelAdvice {
         model.addAttribute("insightsView", session.getInsightsView());
         model.addAttribute("notifications", notificationService.findAll());
         model.addAttribute("hasDueNotification", notificationService.hasUnreadDue());
+        // 알림 설정 팝업의 항목 (켜짐 여부는 팝업을 열 때 API로 받는다)
+        model.addAttribute("notificationSettingTypes", NotificationService.SETTING_TYPES);
     }
 
     /** 업로드 한도(application.yml) 초과: 오류 페이지 대신 화면 요청은 이전 화면 + 토스트, API는 413 */

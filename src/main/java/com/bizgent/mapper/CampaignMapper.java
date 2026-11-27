@@ -88,6 +88,9 @@ public interface CampaignMapper {
     /** 이 캠페인을 분석에 쓴 AI 개선 방향 기록 수 (INSIGHT_CAMPAIGN은 삭제 시 함께 지워지지 않는다) */
     int countInsightLinks(Long campaignId);
 
+    /** 1단계를 마치고 이용 횟수를 차감한 달 */
+    void updateUsageMonth(@Param("campaignId") Long campaignId, @Param("usageMonth") String usageMonth);
+
     /** 하위 기록은 FK ON DELETE CASCADE로 함께 지워진다 */
     int deleteCampaign(@Param("storeId") Long storeId, @Param("campaignId") Long campaignId);
 

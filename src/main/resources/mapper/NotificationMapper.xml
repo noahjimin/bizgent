@@ -3,7 +3,7 @@
 <mapper namespace="com.bizgent.mapper.NotificationMapper">
 
     <select id="findByMember" resultType="Notification">
-        SELECT NOTIFICATION_ID, CAMPAIGN_ID, MESSAGE, DUE_AT, DECODE(READ_YN, 'Y', 1, 0) AS "read"
+        SELECT NOTIFICATION_ID, CAMPAIGN_ID, NOTIFICATION_TYPE AS "type", MESSAGE, DUE_AT, DECODE(READ_YN, 'Y', 1, 0) AS "read"
           FROM NOTIFICATION WHERE MEMBER_ID = #{memberId}
          ORDER BY DUE_AT, NOTIFICATION_ID
     </select>

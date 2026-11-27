@@ -1,5 +1,5 @@
 <!DOCTYPE html>
-<!-- 캠페인 보관함 (SCR-U-009, F13): 검색·필터·정렬·보기 전환과 우측 상세 패널 -->
+<!-- 캠페인 보관함 (SCR-U-009, F13): 검색·필터·정렬·보기 전환, 가운데 자세히 보기 팝업, 즉시 영구 삭제 -->
 <html xmlns:th="http://www.thymeleaf.org" lang="ko"
       th:replace="~{layout/app :: layout('캠페인 보관함', 'campaigns', ~{::content}, ~{::scripts})}">
 <body>
@@ -9,7 +9,7 @@
 
   <div class="flex w-full items-center justify-between">
     <div class="flex flex-col gap-[4px]">
-      <h1 class="f-bold text-[30px] text-[#172033]">캠페인 보관함</h1>
+      <h1 class="f-bold page-title text-[#172033]">캠페인 보관함</h1>
       <p class="f-regular text-[14px] text-[#667085]">만든 캠페인을 모아보고, 다시 열어 이미지를 내려받을 수 있어요.</p>
     </div>
     <button type="button" data-new-campaign class="flex h-[46px] items-center gap-[7px] rounded-[12px] border border-[#2563eb] bg-[#2563eb] px-[16px] hover:bg-[#1d4ed8]">
@@ -67,16 +67,15 @@
 
   <!-- 카드 보기 -->
   <div th:if="${!campaigns.isEmpty() and view != 'list'}" class="grid w-full grid-cols-3 gap-[20px]">
+    <!-- 카드 본문을 눌러도 이동하지 않는다. 이어서 만들기·자세히 보기·점 3개·휴지통 버튼으로만 동작 -->
     <article th:each="c : ${campaigns}" th:with="openUrl=@{/campaigns(q=${q}, status=${status}, sort=${sort}, view=${view}, campaign=${c.campaignId})}"
-             th:attr="data-href=${c.published ? openUrl : null},data-post-href=${c.published ? null : '/campaigns/' + c.campaignId + '/resume'}"
-             class="flex h-[335px] min-w-0 cursor-pointer flex-col overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)] transition-shadow hover:shadow-[0px_10px_24px_0px_rgba(16,24,40,0.1)]">
-      <div th:replace="~{:: collage(${c}, 'h-[202px]')}"></div>
+             class="flex h-[335px] min-w-0 flex-col overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
+      <th:block th:if="${c.published}"><div th:replace="~{:: collage(${c}, 'h-[202px]')}"></div></th:block>
+      <th:block th:unless="${c.published}"><div th:replace="~{:: draftThumb(${c}, 'h-[202px]', false)}"></div></th:block>
       <div class="flex w-full flex-col gap-[10px] px-[18px] pt-[18px] pb-[14px]">
         <div class="flex w-full items-center justify-between gap-[8px]">
           <h2 class="f-bold min-w-0 truncate text-[18px] text-[#172033]" th:text="${c.title}"></h2>
-          <a th:href="${openUrl}" th:aria-label="|${c.title} 상세 보기|" class="shrink-0 rounded-[6px] hover:bg-[#f4f6f9]">
-            <img alt="" th:src="@{/assets/95137.svg}" class="size-[18px]">
-          </a>
+          <th:block th:replace="~{:: cardTools(${c}, ${openUrl})}"></th:block>
         </div>
         <div th:replace="~{:: tags(${c})}"></div>
         <div class="flex h-[36px] w-full items-center justify-between">
@@ -90,25 +89,90 @@
   <!-- 목록 보기 -->
   <div th:if="${!campaigns.isEmpty() and view == 'list'}" class="flex w-full flex-col gap-[12px]">
     <article th:each="c : ${campaigns}" th:with="openUrl=@{/campaigns(q=${q}, status=${status}, sort=${sort}, view=${view}, campaign=${c.campaignId})}"
-             th:attr="data-href=${c.published ? openUrl : null},data-post-href=${c.published ? null : '/campaigns/' + c.campaignId + '/resume'}"
-             class="flex h-[112px] w-full cursor-pointer items-center gap-[18px] overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white pr-[18px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)] hover:shadow-[0px_10px_24px_0px_rgba(16,24,40,0.1)]">
+             class="flex h-[112px] w-full items-center gap-[18px] overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white pr-[18px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
       <div class="h-full w-[220px] shrink-0">
-        <div th:replace="~{:: collage(${c}, 'h-full')}"></div>
+        <th:block th:if="${c.published}"><div th:replace="~{:: collage(${c}, 'h-full')}"></div></th:block>
+        <th:block th:unless="${c.published}"><div th:replace="~{:: draftThumb(${c}, 'h-full', true)}"></div></th:block>
       </div>
       <div class="flex min-w-0 flex-1 flex-col gap-[8px]">
         <h2 class="f-bold truncate text-[18px] text-[#172033]" th:text="${c.title}"></h2>
         <div th:replace="~{:: tags(${c})}"></div>
       </div>
       <div class="flex shrink-0 flex-col items-end gap-[8px]">
-        <p th:replace="~{:: dateLine(${c})}"></p>
+        <div class="flex items-center gap-[10px]">
+          <p th:replace="~{:: dateLine(${c})}"></p>
+          <th:block th:replace="~{:: cardTools(${c}, ${openUrl})}"></th:block>
+        </div>
         <th:block th:replace="~{:: action(${c}, ${openUrl})}"></th:block>
       </div>
     </article>
   </div>
 
   <th:block th:if="${opened != null}"><div th:replace="~{:: detailPanel(${opened})}"></div></th:block>
+
+  <!-- 삭제 확인 (강한 경고): 휴지통·삭제 버튼이 대상 캠페인을 채워 연다. 즉시 영구 삭제 -->
+  <div id="campaign-delete-modal" data-modal data-backdrop-close role="presentation" hidden
+       class="fixed inset-0 z-[60] flex items-center justify-center bg-[rgba(23,32,51,0.45)] p-[16px]">
+    <form method="post" data-delete-form role="alertdialog" aria-modal="true" aria-labelledby="campaign-delete-title" aria-describedby="campaign-delete-desc"
+          class="flex w-[440px] max-w-full flex-col gap-[16px] rounded-[20px] bg-white p-[24px] shadow-[0px_24px_48px_0px_rgba(15,23,42,0.25)]">
+      <input type="hidden" name="q" th:value="${q}">
+      <input type="hidden" name="status" th:value="${status}">
+      <input type="hidden" name="sort" th:value="${sort}">
+      <input type="hidden" name="view" th:value="${view}">
+      <span class="flex size-[48px] items-center justify-center rounded-full bg-[#fee2e2] text-[#dc2626]" aria-hidden="true">
+        <svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+          <path d="M10.3 3.9 1.8 18a2 2 0 0 0 1.7 3h17a2 2 0 0 0 1.7-3L13.7 3.9a2 2 0 0 0-3.4 0Z"/><path d="M12 9v4M12 17h.01"/>
+        </svg>
+      </span>
+      <div class="flex flex-col gap-[8px]">
+        <h2 id="campaign-delete-title" class="f-bold text-[20px] text-[#172033]">캠페인을 삭제할까요?</h2>
+        <p data-delete-name class="f-semibold truncate text-[14px] text-[#172033]"></p>
+        <p id="campaign-delete-desc" class="f-regular text-[14px] leading-[1.6] text-[#667085]">
+          삭제한 캠페인은 되돌릴 수 없어요. 기획안·시안·게시 기록과 성과 데이터가 모두 영구 삭제돼요.
+          <span class="f-semibold text-[#b91c1c]">삭제해도 이번 달 이용 횟수는 돌아오지 않아요.</span>
+        </p>
+      </div>
+      <div class="flex justify-end gap-[8px]">
+        <button type="button" data-modal-close class="f-semibold flex h-[42px] items-center rounded-[12px] border border-[#e5eaf1] bg-white px-[18px] text-[14px] text-[#667085] hover:bg-[#f7f9fc]">취소</button>
+        <button type="submit" class="f-bold flex h-[42px] items-center rounded-[12px] bg-[#dc2626] px-[18px] text-[14px] text-white hover:bg-[#b91c1c]">영구 삭제</button>
+      </div>
+    </form>
+  </div>
 </div>
 </th:block>
+
+<!-- 카드 오른쪽 위: 자세히 보기(점 3개) + 삭제(휴지통) -->
+<th:block th:fragment="cardTools(c, openUrl)">
+  <div class="flex shrink-0 items-center gap-[2px]">
+    <a th:href="${openUrl}" th:aria-label="|${c.title} 자세히 보기|" class="flex size-[30px] items-center justify-center rounded-[8px] hover:bg-[#f4f6f9]">
+      <img alt="" th:src="@{/assets/95137.svg}" class="size-[18px]">
+    </a>
+    <button type="button" data-delete-campaign th:attr="data-campaign-id=${c.campaignId},data-campaign-title=${c.title}"
+            th:aria-label="|${c.title} 삭제|" class="flex size-[30px] items-center justify-center rounded-[8px] text-[#98a2b3] hover:bg-[#fef2f2] hover:text-[#dc2626]">
+      <svg viewBox="0 0 24 24" width="17" height="17" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+        <path d="M3 6h18M8 6V4a1 1 0 0 1 1-1h6a1 1 0 0 1 1 1v2M19 6l-1 14a2 2 0 0 1-2 2H8a2 2 0 0 1-2-2L5 6M10 11v6M14 11v6"/>
+      </svg>
+    </button>
+  </div>
+</th:block>
+
+<!-- 작성 중 카드 썸네일: 연한 하늘색 + 로고 캐릭터 + 진행 단계(Campaign.STEPS 기준). compact: 목록 보기의 작은 썸네일 -->
+<div th:fragment="draftThumb(c, height, compact)" class="relative flex w-full shrink-0 flex-col items-center justify-center bg-[linear-gradient(160deg,#f0f8ff_0%,#e0f0ff_55%,#cfe6ff_100%)]"
+     th:classappend="${height + (compact ? ' gap-[6px] px-[14px]' : ' gap-[12px] px-[24px]')}">
+  <img alt="" th:src="@{/images/app-icon/favicon.svg}" th:class="${compact ? 'size-[34px]' : 'size-[64px]'}">
+  <span class="f-bold rounded-full bg-white/85 px-[10px] py-[4px] text-[#1d4ed8]" th:classappend="${compact ? 'text-[11px]' : 'text-[12px]'}">작성 중</span>
+  <div class="flex w-full max-w-[200px] flex-col gap-[5px]">
+    <div th:unless="${compact}" class="flex items-center justify-between text-[12px]">
+      <span class="f-medium text-[#475569]">진행 단계</span>
+      <span class="f-bold text-[#1d4ed8]" th:text="|${c.stepNumber}/${stepCount}단계|">3/6단계</span>
+    </div>
+    <div role="progressbar" aria-label="진행 단계" aria-valuemin="0" th:attr="aria-valuemax=${stepCount},aria-valuenow=${c.stepNumber},aria-valuetext=|${c.stepNumber}/${stepCount}단계|"
+         class="h-[6px] w-full overflow-hidden rounded-full bg-white">
+      <div class="h-full rounded-full bg-[#2563eb]" th:style="|width:${c.stepNumber * 100 / stepCount}%|"></div>
+    </div>
+    <span th:if="${compact}" class="f-bold text-center text-[11px] text-[#1d4ed8]" th:text="|${c.stepNumber}/${stepCount}단계|">3/6단계</span>
+  </div>
+</div>
 
 <!-- 카드 이미지 콜라주 (게시된 시안 최대 2개) -->
 <div th:fragment="collage(c, height)" class="relative flex w-full shrink-0 gap-[3px] bg-[#eef1f5]" th:classappend="${height}"
@@ -135,8 +199,9 @@
    th:text="${c.published and c.publishedAt != null} ? |게시일 ${@fmt.monthDay(c.publishedAt)}| : |마지막 수정 ${@fmt.monthDay(c.timestamp)}|"></p>
 
 <th:block th:fragment="action(c, openUrl)">
-  <a th:if="${c.published}" th:href="${openUrl}" class="flex items-center gap-[5px]">
-    <span class="f-semibold text-[12px] whitespace-nowrap text-[#2563eb]">상세 보기</span>
+  <a th:if="${c.published}" th:href="${openUrl}"
+     class="f-semibold flex h-[34px] items-center gap-[5px] rounded-[12px] border border-[#cfe0ff] bg-[#f5f9ff] px-[14px] text-[14px] whitespace-nowrap text-[#2563eb] hover:bg-[#eaf2ff]">
+    자세히 보기
     <img alt="" th:src="@{/assets/6b520.svg}" class="size-[14px]">
   </a>
   <form th:unless="${c.published}" method="post" th:action="@{/campaigns/{id}/resume(id=${c.campaignId})}">
@@ -144,121 +209,217 @@
   </form>
 </th:block>
 
-<!-- 우측 슬라이드 상세 패널 -->
-<div th:fragment="detailPanel(c)" class="fixed inset-0 z-40 bg-[rgba(23,32,51,0.4)]" role="presentation" data-detail-panel
-     th:with="note=${c.content.customChannelNote}, drafts=${c.published ? c.publishedDrafts : c.drafts}">
-  <aside role="dialog" aria-modal="true" aria-labelledby="campaign-detail-title"
-         class="absolute inset-y-0 right-0 flex w-[520px] max-w-full flex-col bg-white shadow-[-8px_0px_32px_0px_rgba(16,24,40,0.13)]">
-    <div class="flex w-full flex-col gap-[10px] border-b border-[#e5eaf1] px-[24px] pt-[24px] pb-[18px]">
+<!--
+  자세히 보기 (가운데 팝업, ?campaign=ID로 연다): 요약 / 선택 기록(단계별 세로 타임라인) / 게시 후 성과.
+  아직 확정하지 않은 단계와 빈 값은 보이지 않는다.
+-->
+<div th:fragment="detailPanel(c)" class="fixed inset-0 z-40 flex items-center justify-center bg-[rgba(23,32,51,0.4)] p-[24px]" role="presentation" data-detail-panel
+     th:with="note=${c.content.customChannelNote}, result=${openedResult}">
+  <section role="dialog" aria-modal="true" aria-labelledby="campaign-detail-title"
+           class="flex max-h-full w-full max-w-[880px] flex-col overflow-hidden rounded-[20px] bg-white shadow-[0px_24px_48px_0px_rgba(15,23,42,0.22)]">
+    <!-- 요약 -->
+    <div class="flex w-full flex-col gap-[10px] border-b border-[#e5eaf1] px-[28px] pt-[24px] pb-[18px]">
       <div class="flex w-full items-center justify-between gap-[12px]">
         <h2 id="campaign-detail-title" class="f-bold min-w-0 truncate text-[22px] text-[#172033]" th:text="${c.title}"></h2>
-        <button type="button" data-panel-close aria-label="패널 닫기" class="flex size-[30px] shrink-0 items-center justify-center rounded-[8px] hover:bg-[#f7f9fc]">
+        <button type="button" data-panel-close aria-label="닫기" class="flex size-[34px] shrink-0 items-center justify-center rounded-[10px] hover:bg-[#f7f9fc]">
           <img alt="" th:src="@{/assets/e5875.svg}" class="size-[20px]">
         </button>
       </div>
-      <div class="flex items-center gap-[10px]">
+      <div class="flex flex-wrap items-center gap-[10px]">
         <span class="f-semibold flex items-start rounded-full px-[9px] py-[5px] text-[11px] whitespace-nowrap"
               th:classappend="${c.published ? 'bg-[#ddf8f3] text-[#0f766e]' : 'bg-[#f3eee8] text-[#6b5440]'}"
               th:text="${c.published ? '게시 완료' : '작성 중'}"></span>
-        <p class="f-regular text-[12px] text-[#667085]"
-           th:text="${c.published and c.publishedAt != null} ? |${@fmt.monthDayTime(c.publishedAt)} 게시| : |마지막 수정 ${@fmt.monthDay(c.timestamp)}|"></p>
+        <p th:if="${c.createdAt != null}" class="f-regular text-[13px] text-[#667085]" th:text="|만든 날 ${@fmt.dotDate(c.createdAt)}|"></p>
+        <p th:if="${c.published and c.publishedAt != null}" class="f-regular text-[13px] text-[#667085]" th:text="|게시한 날 ${@fmt.monthDayTime(c.publishedAt)}|"></p>
+        <p th:unless="${c.published}" class="f-regular text-[13px] text-[#667085]" th:text="|${c.stepNumber}/${stepCount}단계 진행 중|"></p>
       </div>
     </div>
 
-    <div class="flex min-h-0 w-full flex-1 flex-col gap-[16px] overflow-y-auto px-[24px] py-[18px]">
-      <section class="flex w-full flex-col gap-[10px]">
-        <h3 class="f-bold text-[18px] text-[#172033]">캠페인 정보</h3>
-        <dl th:replace="~{:: infoRows(${ { {'목표', c.goal}, {'대상 메뉴', openedMenus} } })}"></dl>
-      </section>
-      <section class="flex w-full flex-col gap-[10px]">
-        <h3 class="f-bold text-[18px] text-[#172033]">AI 기획</h3>
-        <dl th:replace="~{:: infoRows(${ { {'방향', c.plan.direction}, {'타겟', c.plan.targetCustomer}, {'전략', c.plan.strategy}, {'기대효과', c.plan.expectedEffect} } })}"></dl>
-      </section>
-
-      <section th:if="${!drafts.isEmpty()}" class="flex w-full flex-col gap-[10px]">
-        <h3 class="f-bold text-[18px] text-[#172033]">시안</h3>
-        <div th:each="d, s : ${drafts}" class="flex w-full flex-col overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white">
-          <div th:if="${!#strings.isEmpty(d.imageUrl)}" class="relative h-[144px] w-full">
-            <img th:alt="|시안 ${d.key} 이미지|" th:src="${d.imageUrl}" class="absolute inset-0 size-full object-cover">
-            <button type="button" th:aria-label="|시안 ${d.key} 이미지 다운로드|" th:attr="data-download=${d.imageUrl},data-filename=|bizgent_시안${d.key}.png|"
-                    class="absolute top-[12px] right-[12px] flex size-[34px] items-center justify-center rounded-[10px] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
-              <img alt="" th:src="@{/assets/49184.svg}" class="size-[18px]">
-            </button>
-          </div>
-          <div class="flex w-full flex-col gap-[8px] px-[14px] py-[12px]">
-            <div class="flex"><span class="f-semibold flex items-start rounded-full bg-[#eaf2ff] px-[9px] py-[5px] text-[11px] whitespace-nowrap text-[#2563eb]"
-                                    th:text="|${@fmt.circled(s.index)} ${@fmt.channelLabel(d.channel, note, '')}|"></span></div>
-            <p class="f-regular text-[13px] leading-[1.45] text-[#172033]" th:text="${d.text}"></p>
-            <div class="flex w-full items-center justify-between gap-[8px]">
-              <div class="flex min-w-0 flex-wrap items-start gap-[4px]">
-                <span th:each="t, ts : ${d.hashtags}" th:if="${ts.index < 3}"
-                      class="f-semibold flex items-start rounded-full bg-[#eaf2ff] px-[9px] py-[5px] text-[11px] whitespace-nowrap text-[#2563eb]" th:text="|#${t}|"></span>
+    <div class="flex min-h-0 w-full flex-1 flex-col gap-[28px] overflow-y-auto px-[28px] py-[22px]">
+      <!-- 선택 기록 -->
+      <section class="flex w-full flex-col gap-[14px]">
+        <h3 class="f-bold text-[18px] text-[#172033]">선택 기록</h3>
+        <ol class="flex w-full flex-col">
+          <li th:if="${c.published or c.isStepLocked('1')}" class="flex gap-[14px]">
+            <div th:replace="~{:: timelineMark('1')}"></div>
+            <div class="flex min-w-0 flex-1 flex-col gap-[8px] pb-[22px]">
+              <p class="f-bold text-[15px] text-[#172033]">목표 설정</p>
+              <dl th:replace="~{:: infoRows(${ { {'목표', c.goal}, {'대상 메뉴', openedMenus}, {'타겟 고객', #strings.listJoin(c.targetCustomers, ', ')},
+                                                  {'톤앤매너', #strings.listJoin(c.toneManners, ', ')}, {'추가 요청', c.extraNote} } })}"></dl>
+            </div>
+          </li>
+          <li th:if="${(c.published or c.isStepLocked('2')) and !c.plan.empty}" class="flex gap-[14px]">
+            <div th:replace="~{:: timelineMark('2')}"></div>
+            <div class="flex min-w-0 flex-1 flex-col gap-[8px] pb-[22px]">
+              <p class="f-bold text-[15px] text-[#172033]">AI 기획</p>
+              <dl th:replace="~{:: infoRows(${ { {'방향', c.plan.direction}, {'타겟', c.plan.targetCustomer}, {'전략', c.plan.strategy}, {'기대효과', c.plan.expectedEffect} } })}"></dl>
+            </div>
+          </li>
+          <li th:if="${c.published or c.isStepLocked('3-1')}" class="flex gap-[14px]">
+            <div th:replace="~{:: timelineMark('3-1')}"></div>
+            <div class="flex min-w-0 flex-1 flex-col gap-[8px] pb-[22px]">
+              <p class="f-bold text-[15px] text-[#172033]">콘텐츠 설정</p>
+              <dl th:replace="~{:: infoRows(${ { {'채널', #strings.listJoin(c.content.channels, ', ')}, {'직접 입력 채널', c.content.customChannelName},
+                                                  {'홍보 문구', c.content.captionOn ? '만들기' : '만들지 않음'}, {'해시태그', c.content.hashtagOn ? '만들기' : '만들지 않음'},
+                                                  {'광고 이미지', c.content.imageOn ? '만들기' : '만들지 않음'} } })}"></dl>
+            </div>
+          </li>
+          <li th:if="${c.published or c.isStepLocked('3-1')}" class="flex gap-[14px]">
+            <div th:replace="~{:: timelineMark('3-2')}"></div>
+            <div class="flex min-w-0 flex-1 flex-col gap-[8px] pb-[22px]">
+              <p class="f-bold text-[15px] text-[#172033]">이미지 설정</p>
+              <p th:unless="${c.content.imageOn}" class="f-regular rounded-[12px] border border-dashed border-[#d0d7e2] px-[14px] py-[10px] text-[13px] text-[#667085]">광고 이미지를 만들지 않아 건너뜀</p>
+              <th:block th:if="${c.content.imageOn and (c.published or c.isStepLocked('3-2'))}">
+                <dl th:replace="~{:: infoRows(${ { {'목적', c.image.purpose}, {'주인공 상품', c.image.product}, {'구도', c.image.composition}, {'분위기', c.image.mood},
+                                                    {'브랜드 컬러', c.image.brandColorOn ? '반영' : '반영 안 함'}, {'추가 요청', c.image.extraRequest} } })}"></dl>
+                <div th:if="${!c.image.ratios.isEmpty()}" class="flex flex-wrap gap-[6px]">
+                  <span th:each="r : ${c.image.ratios}" class="f-semibold rounded-full bg-[#f4f6f9] px-[9px] py-[5px] text-[11px] text-[#475569]" th:text="|${r.key} ${r.value}|"></span>
+                </div>
+                <img th:if="${!#strings.isEmpty(c.image.referenceImageUrl)}" th:src="${c.image.referenceImageUrl}" alt="참고 이미지"
+                     class="h-[96px] w-[96px] rounded-[10px] border border-[#e5eaf1] object-cover">
+              </th:block>
+            </div>
+          </li>
+          <li th:if="${(c.published or c.isStepLocked('4')) and !c.drafts.isEmpty()}" class="flex gap-[14px]">
+            <div th:replace="~{:: timelineMark('4')}"></div>
+            <div class="flex min-w-0 flex-1 flex-col gap-[8px] pb-[22px]">
+              <p class="f-bold text-[15px] text-[#172033]">시안 비교</p>
+              <div class="grid w-full grid-cols-2 gap-[12px]">
+                <div th:each="d, s : ${c.drafts}" th:with="picked=${c.selectedDraftKeys.contains(d.key) or c.publishedDraftKeys.contains(d.key)}"
+                     class="flex min-w-0 flex-col overflow-hidden rounded-[14px] border bg-white"
+                     th:classappend="${picked ? 'border-[#2563eb] ring-1 ring-[#2563eb]' : 'border-[#e5eaf1]'}">
+                  <div th:if="${!#strings.isEmpty(d.imageUrl)}" class="relative h-[140px] w-full">
+                    <img th:alt="|시안 ${d.key} 이미지|" th:src="${d.imageUrl}" class="absolute inset-0 size-full object-cover">
+                    <button type="button" th:aria-label="|시안 ${d.key} 이미지 다운로드|" th:attr="data-download=${d.imageUrl},data-filename=|bizgent_시안${d.key}.png|"
+                            class="absolute top-[10px] right-[10px] flex size-[32px] items-center justify-center rounded-[10px] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
+                      <img alt="" th:src="@{/assets/49184.svg}" class="size-[17px]">
+                    </button>
+                  </div>
+                  <div class="flex w-full flex-col gap-[8px] px-[14px] py-[12px]">
+                    <div class="flex items-center gap-[6px]">
+                      <span class="f-bold text-[13px] text-[#172033]" th:text="|시안 ${d.key}|">시안 A</span>
+                      <span class="f-semibold rounded-full bg-[#f4f6f9] px-[8px] py-[3px] text-[11px] text-[#667085]" th:text="${@fmt.channelLabel(d.channel, note, '')}"></span>
+                      <span th:if="${picked}" class="f-bold ml-auto rounded-full bg-[#2563eb] px-[8px] py-[3px] text-[11px] text-white">선택</span>
+                    </div>
+                    <p class="f-regular line-clamp-3 text-[13px] leading-[1.45] text-[#172033]" th:text="${d.text}"></p>
+                    <div class="flex w-full items-center justify-between gap-[8px]">
+                      <div class="flex min-w-0 flex-wrap items-start gap-[4px]">
+                        <span th:each="t, ts : ${d.hashtags}" th:if="${ts.index < 3}"
+                              class="f-semibold rounded-full bg-[#eaf2ff] px-[8px] py-[4px] text-[11px] whitespace-nowrap text-[#2563eb]" th:text="|#${t}|"></span>
+                      </div>
+                      <button type="button" th:attr="data-copy=${d.copyText}"
+                              class="flex h-[30px] shrink-0 items-center gap-[6px] rounded-[10px] border border-[#e5eaf1] bg-white px-[12px] hover:bg-[#f7f9fc]">
+                        <img alt="" th:src="@{/assets/18989.svg}" class="size-[16px]">
+                        <span class="f-semibold text-[13px] whitespace-nowrap text-[#667085]" data-copy-label>문구 복사</span>
+                      </button>
+                    </div>
+                  </div>
+                </div>
               </div>
-              <button type="button" th:attr="data-copy=${d.copyText}"
-                      class="flex h-[30px] shrink-0 items-center gap-[7px] rounded-[12px] border border-[#e5eaf1] bg-white px-[16px] hover:bg-[#f7f9fc]">
-                <img alt="" th:src="@{/assets/18989.svg}" class="size-[17px]">
-                <span class="f-semibold text-[14px] whitespace-nowrap text-[#667085]" data-copy-label>문구 복사</span>
-              </button>
+            </div>
+          </li>
+          <li th:if="${c.published and !c.posts.isEmpty()}" class="flex gap-[14px]">
+            <div th:replace="~{:: timelineMark('5')}"></div>
+            <div class="flex min-w-0 flex-1 flex-col gap-[8px]">
+              <p class="f-bold text-[15px] text-[#172033]">게시</p>
+              <div class="flex w-full flex-col gap-[10px] rounded-[12px] border border-[#e5eaf1] px-[14px] py-[10px]">
+                <div th:each="r : ${c.posts}" class="flex w-full items-center justify-between">
+                  <div class="flex flex-col gap-[3px]">
+                    <p class="f-semibold text-[13px] text-[#172033]"
+                       th:text="${r.draftKey != null} ? |시안 ${r.draftKey} · ${@fmt.channelLabel(r.channel, note, '')}| : ${@fmt.channelLabel(r.channel, note, '')}"></p>
+                    <p th:if="${c.publishedAt != null}" class="f-regular text-[12px] text-[#667085]" th:text="${@fmt.monthDayTime(c.publishedAt)}"></p>
+                  </div>
+                  <span class="f-semibold rounded-full px-[9px] py-[5px] text-[11px] whitespace-nowrap"
+                        th:classappend="${r.status == 'failed' ? 'bg-[#fee2e2] text-[#b91c1c]' : 'bg-[#ddf8f3] text-[#0f766e]'}"
+                        th:text="${r.status == 'failed' ? '게시 실패' : '게시 완료'}"></span>
+                </div>
+              </div>
+            </div>
+          </li>
+        </ol>
+      </section>
+
+      <!-- 게시 후 성과 -->
+      <section th:if="${c.published}" class="flex w-full flex-col gap-[12px]">
+        <h3 class="f-bold text-[18px] text-[#172033]">게시 후 성과</h3>
+        <div th:if="${result != null and (result.before > 0 or result.after > 0)}" class="grid w-full grid-cols-3 gap-[12px]">
+          <div class="flex flex-col gap-[4px] rounded-[14px] border border-[#e5eaf1] px-[16px] py-[14px]">
+            <span class="f-medium text-[12px] text-[#667085]">게시 전 7일 대상 메뉴 매출</span>
+            <span class="f-bold text-[18px] text-[#172033]" th:text="${@fmt.won(result.before)}"></span>
+          </div>
+          <div class="flex flex-col gap-[4px] rounded-[14px] border border-[#e5eaf1] px-[16px] py-[14px]">
+            <span class="f-medium text-[12px] text-[#667085]">게시 후 7일 대상 메뉴 매출</span>
+            <span class="f-bold text-[18px] text-[#172033]" th:text="${@fmt.won(result.after)}"></span>
+          </div>
+          <div class="flex flex-col gap-[4px] rounded-[14px] border border-[#e5eaf1] px-[16px] py-[14px]">
+            <span class="f-medium text-[12px] text-[#667085]">변화</span>
+            <span class="f-bold text-[18px]" th:classappend="${result.change == null ? 'text-[#667085]' : result.change >= 0 ? 'text-[#047857]' : 'text-[#b91c1c]'}"
+                  th:text="${result.change == null} ? '비교할 매출 없음' : |${result.change >= 0 ? '+' : ''}${result.change}%|"></span>
+          </div>
+        </div>
+        <div th:unless="${result != null and (result.before > 0 or result.after > 0)}"
+             class="flex w-full items-center justify-between gap-[12px] rounded-[14px] border border-[#d8e6ff] bg-[#f1f6ff] px-[16px] py-[14px]">
+          <p class="f-regular text-[13px] text-[#475569]">게시 전후 매출 데이터를 올리면 대상 메뉴의 매출 변화를 보여 드려요.</p>
+          <a th:href="@{/performance(upload='open')}" class="f-semibold shrink-0 text-[13px] text-[#2563eb] hover:underline">성과 입력하기</a>
+        </div>
+        <div th:if="${!c.posts.isEmpty()}" class="flex w-full flex-col gap-[10px] rounded-[14px] border border-[#e5eaf1] px-[16px] py-[14px]">
+          <div class="flex items-center gap-[8px]">
+            <span class="f-bold text-[14px] text-[#172033]">게시물 반응</span>
+            <span class="f-semibold rounded-full bg-[#fff7ed] px-[8px] py-[3px] text-[11px] text-[#c2410c]">예시 데이터</span>
+          </div>
+          <div class="grid grid-cols-5 gap-[8px]">
+            <div th:each="m : ${ { {'좋아요', #aggregates.sum(c.posts.![likes])}, {'댓글', #aggregates.sum(c.posts.![comments])}, {'공유', #aggregates.sum(c.posts.![shares])},
+                                  {'저장', #aggregates.sum(c.posts.![saves])}, {'도달', #aggregates.sum(c.posts.![reach])} } }"
+                 class="flex flex-col items-center gap-[2px] rounded-[10px] bg-[#f7f9fc] py-[10px]">
+              <span class="f-regular text-[12px] text-[#667085]" th:text="${m[0]}"></span>
+              <span class="f-bold text-[15px] text-[#172033]" th:text="${@fmt.number(m[1])}"></span>
             </div>
           </div>
         </div>
       </section>
-
-      <section th:if="${c.published}" class="flex w-full flex-col gap-[10px]">
-        <h3 class="f-bold text-[18px] text-[#172033]">채널별 게시 결과</h3>
-        <div class="flex w-full flex-col gap-[10px] rounded-[12px] border border-[#e5eaf1] px-[14px] py-[10px]">
-          <div th:each="r : ${c.posts}" class="flex w-full items-center justify-between">
-            <div class="flex flex-col gap-[3px]">
-              <p class="f-semibold text-[13px] text-[#172033]"
-                 th:text="${r.draftKey != null} ? |시안 ${r.draftKey} · ${@fmt.channelLabel(r.channel, note, '')}| : ${@fmt.channelLabel(r.channel, note, '')}"></p>
-              <p th:if="${c.publishedAt != null}" class="f-regular text-[12px] text-[#667085]" th:text="${@fmt.monthDayTime(c.publishedAt)}"></p>
-            </div>
-            <span class="f-semibold flex items-start rounded-full bg-[#ddf8f3] px-[9px] py-[5px] text-[11px] whitespace-nowrap text-[#0f766e]"
-                  th:text="${r.status == 'failed' ? '게시 실패' : '게시 완료'}"></span>
-          </div>
-        </div>
-      </section>
-
-      <section th:if="${c.published}" class="flex w-full flex-col gap-[10px]">
-        <h3 class="f-bold text-[18px] text-[#172033]">성과·매출 입력</h3>
-        <div class="flex w-full flex-col gap-[9px] rounded-[16px] border border-[#d8e6ff] bg-[#f1f6ff] p-[16px]">
-          <div class="flex items-center gap-[9px]">
-            <img alt="" th:src="@{/assets/bb11b.svg}" class="size-[18px]">
-            <p class="f-bold text-[14px] text-[#2563eb]"
-               th:text="${c.reminderAt != null} ? |${@fmt.monthDay(c.reminderAt)}에 입력 알림이 가요| : '입력 알림이 꺼져 있어요'"></p>
-          </div>
-          <p class="f-regular text-[13px] leading-[1.5] text-[#667085]">게시 후 1주일 뒤에 영수증이나 엑셀로 매출 정보를 올려주세요.</p>
-          <a th:href="@{/performance(upload='open')}"
-             class="f-semibold flex h-[36px] w-full items-center justify-center rounded-[12px] border border-[#2563eb] bg-white px-[16px] text-[14px] text-[#2563eb] hover:bg-[#eaf2ff]">성과 입력하기</a>
-        </div>
-      </section>
     </div>
 
-    <div class="flex h-[68px] w-full shrink-0 items-center justify-end gap-[8px] border-t border-[#e5eaf1] px-[24px]">
-      <form th:unless="${c.published}" method="post" th:action="@{/campaigns/{id}/resume(id=${c.campaignId})}">
-        <button type="submit" class="f-semibold flex h-[40px] items-center rounded-[12px] bg-[#2563eb] px-[16px] text-[14px] text-white hover:bg-[#1d4ed8]">이어서 작성하기</button>
-      </form>
-      <a th:if="${c.published}" th:href="@{/performance(campaign=${c.campaignId})}"
-         class="f-semibold flex h-[40px] items-center rounded-[12px] bg-[#2563eb] px-[16px] text-[14px] text-white hover:bg-[#1d4ed8]">성과 보기</a>
-      <button type="button" data-panel-close class="f-semibold flex h-[40px] w-[96px] items-center justify-center rounded-[12px] border border-[#e5eaf1] bg-white text-[14px] text-[#667085] hover:bg-[#f7f9fc]">닫기</button>
+    <div class="flex h-[68px] w-full shrink-0 items-center justify-between gap-[8px] border-t border-[#e5eaf1] px-[28px]">
+      <button type="button" data-delete-campaign th:attr="data-campaign-id=${c.campaignId},data-campaign-title=${c.title}"
+              class="f-semibold flex h-[40px] items-center rounded-[12px] border border-[#fecaca] bg-white px-[16px] text-[14px] text-[#dc2626] hover:bg-[#fef2f2]">삭제</button>
+      <div class="flex items-center gap-[8px]">
+        <form th:unless="${c.published}" method="post" th:action="@{/campaigns/{id}/resume(id=${c.campaignId})}">
+          <button type="submit" class="f-semibold flex h-[40px] items-center rounded-[12px] bg-[#2563eb] px-[16px] text-[14px] text-white hover:bg-[#1d4ed8]">이어서 만들기</button>
+        </form>
+        <a th:if="${c.published}" th:href="@{/performance(campaign=${c.campaignId})}"
+           class="f-semibold flex h-[40px] items-center rounded-[12px] bg-[#2563eb] px-[16px] text-[14px] text-white hover:bg-[#1d4ed8]">성과 보기</a>
+        <button type="button" data-panel-close class="f-semibold flex h-[40px] w-[96px] items-center justify-center rounded-[12px] border border-[#e5eaf1] bg-white text-[14px] text-[#667085] hover:bg-[#f7f9fc]">닫기</button>
+      </div>
     </div>
-  </aside>
+  </section>
 </div>
 
+<!-- 타임라인 단계 표시 (번호 + 아래로 이어지는 선) -->
+<div th:fragment="timelineMark(step)" class="flex shrink-0 flex-col items-center" aria-hidden="true">
+  <span class="f-bold flex h-[28px] min-w-[28px] items-center justify-center rounded-full bg-[#eaf2ff] px-[6px] text-[11px] text-[#2563eb]" th:text="${step}">1</span>
+  <span class="mt-[4px] w-px flex-1 bg-[#e5eaf1]"></span>
+</div>
+
+<!-- 이름: 값 목록. 빈 값은 보이지 않는다 -->
 <dl th:fragment="infoRows(rows)" class="flex w-full flex-col gap-[10px] rounded-[12px] border border-[#e5eaf1] px-[14px] py-[12px]">
-  <div th:each="row : ${rows}" class="flex w-full items-start gap-[12px]">
-    <dt class="f-regular w-[72px] shrink-0 text-[12px] leading-[1.5] text-[#667085]" th:text="${row[0]}"></dt>
-    <dd class="f-semibold min-w-0 flex-1 text-[13px] leading-[1.5] text-[#172033]" th:text="${#strings.isEmpty(row[1]) ? '-' : row[1]}"></dd>
+  <div th:each="row : ${rows}" th:unless="${#strings.isEmpty(row[1])}" class="flex w-full items-start gap-[12px]">
+    <dt class="f-regular w-[88px] shrink-0 text-[12px] leading-[1.5] text-[#667085]" th:text="${row[0]}"></dt>
+    <dd class="f-semibold min-w-0 flex-1 text-[13px] leading-[1.5] whitespace-pre-line text-[#172033]" th:text="${row[1]}"></dd>
   </div>
 </dl>
 
 <th:block th:fragment="scripts">
 <script>
 (() => {
-  // 카드 아무 곳이나 누르면 상세 패널을 연다 (버튼·폼 제외). 작성 중 카드는 data-post-href로 이어서 작성한다(app.js).
+  // 삭제: 휴지통(카드)·삭제(자세히 보기) 버튼 → 강한 경고 팝업에 대상 캠페인을 채워 연다
+  const deleteModal = document.getElementById("campaign-delete-modal");
+  const deleteForm = deleteModal.querySelector("[data-delete-form]");
   document.addEventListener("click", (e) => {
-    const card = e.target.closest("[data-href]");
-    if (card && !e.target.closest("a, button, form")) location.href = card.dataset.href;
+    const btn = e.target.closest("[data-delete-campaign]");
+    if (!btn) return;
+    deleteForm.action = `/campaigns/${btn.dataset.campaignId}/delete`;
+    deleteForm.querySelector("[data-delete-name]").textContent = btn.dataset.campaignTitle;
+    BG.openModal("campaign-delete-modal");
   });
 
   // 검색은 입력이 멈추면 적용, 정렬은 바꾸면 바로 적용
@@ -269,7 +430,7 @@
   const search = form.querySelector("[data-search]");
   if (search.value) { search.focus(); search.setSelectionRange(search.value.length, search.value.length); }
 
-  // 상세 패널: 닫기·배경 클릭·Esc → campaign 쿼리 제거
+  // 자세히 보기 팝업: 닫기·배경 클릭·Esc → campaign 쿼리 제거
   const panel = document.querySelector("[data-detail-panel]");
   if (!panel) return;
   const close = () => {
@@ -279,7 +440,8 @@
   };
   panel.addEventListener("click", (e) => { if (e.target.closest("[data-panel-close]")) close(); });
   panel.addEventListener("mousedown", (e) => { if (e.target === panel) close(); });
-  document.addEventListener("keydown", (e) => { if (e.key === "Escape") close(); });
+  // 캡처 단계에서 먼저 본다: 삭제 경고가 열려 있으면 Esc는 그 경고만 닫는다(app.js)
+  document.addEventListener("keydown", (e) => { if (e.key === "Escape" && deleteModal.hidden) close(); }, true);
   panel.addEventListener("click", async (e) => {
     const dl = e.target.closest("[data-download]");
     if (dl) BG.downloadImage(dl.dataset.download, dl.dataset.filename);

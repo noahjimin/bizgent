@@ -18,6 +18,7 @@ import com.bizgent.service.CampaignService;
 import com.bizgent.service.CampaignService.CampaignPrefill;
 import com.bizgent.service.InsightService;
 import com.bizgent.service.MemberService;
+import com.bizgent.service.SalesAnalysisService;
 import com.bizgent.service.StoreService;
 
 import lombok.RequiredArgsConstructor;
@@ -33,10 +34,16 @@ public class HomeController {
     private final StoreService storeService;
     private final InsightService insightService;
     private final DemoSeed demoSeed;
+    private final SalesAnalysisService salesAnalysisService;
 
     @GetMapping("/")
     public String home(Model model) {
-        model.addAttribute("recent", campaignService.findRecent(10));
+        List<Campaign> all = campaignService.findAll();
+        model.addAttribute("recent", all.stream().limit(10).toList());
+        // 빠른 작업: 가장 최근에 수정한 작성 중 캠페인 (findAll은 최근 수정 순), 최근 7일 매출 요약
+        model.addAttribute("resumeDraft", all.stream().filter(c -> !c.isPublished()).findFirst().orElse(null));
+        model.addAttribute("weekSales", salesAnalysisService.weekSummary());
+        model.addAttribute("stepCount", Campaign.STEPS.size());
         return "home";
     }
 

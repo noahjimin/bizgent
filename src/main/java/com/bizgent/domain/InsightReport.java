@@ -1,6 +1,7 @@
 package com.bizgent.domain;
 
 import java.time.LocalDateTime;
+import java.util.List;
 
 import com.bizgent.service.ai.AiService.Insights;
 
@@ -23,6 +24,21 @@ public class InsightReport {
     private LocalDateTime createdAt;
     private Long baseUploadId;
     private Insights result;
+    /** 분석에 쓴 비교 후보 수 (INSIGHT.CANDIDATE_COUNT) */
+    private int candidateCount;
+    /** 비교 후보 (INSIGHT_CAMPAIGN, 증가율 높은 순). role: Good / Bad / 후보 */
+    private List<Candidate> candidates;
+
+    public record Candidate(Long campaignId, String title, Integer salesChange, String role) {
+    }
+
+    /** Good·Bad 비교까지 더 필요한 후보 수 */
+    public int getMoreNeeded() {
+        return Math.max(0, COMPARE_MIN - candidateCount);
+    }
+
+    /** Good·Bad 비교에 필요한 후보 수 (InsightService.COMPARE_MIN과 같은 값) */
+    public static final int COMPARE_MIN = 4;
 
     public String getTypeLabel() {
         return result != null && "enough".equals(result.view()) ? "Good·Bad 비교" : "초기 분석";

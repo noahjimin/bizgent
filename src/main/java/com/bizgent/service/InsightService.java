@@ -32,7 +32,7 @@ public class InsightService {
     /** 비교 후보는 최근 게시한 캠페인 중 이 개수까지 본다 */
     static final int RECENT_LIMIT = 5;
     /** 후보가 이 개수 이상이어야 Good/Bad 비교를 한다 */
-    static final int COMPARE_MIN = 4;
+    static final int COMPARE_MIN = InsightReport.COMPARE_MIN;
     /** 개발 바로가기 "데이터 적음"일 때 있는 것으로 보는 후보 수 */
     private static final int EARLY_DEMO_CANDIDATES = 2;
 

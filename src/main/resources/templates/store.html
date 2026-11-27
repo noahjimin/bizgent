@@ -10,7 +10,7 @@
     <div th:replace="~{fragments/app-parts :: pageHeader('등록', '매장 정보 관리')}"></div>
     <div class="flex w-full items-end justify-between">
       <div class="flex flex-col gap-[7px]">
-        <h1 class="f-bold text-[28px] text-[#172033]">매장/상품 정보 등록</h1>
+        <h1 class="f-bold page-title text-[#172033]">매장/상품 정보 등록</h1>
         <p class="f-regular text-[14px] text-[#667085]">홍보 콘텐츠 제작에 활용할 매장 정보를 입력해주세요.</p>
       </div>
       <span class="flex items-center gap-[6px] rounded-full bg-[#ddf8f3] px-[11px] py-[7px]">
@@ -238,7 +238,7 @@
     <div class="flex w-full items-start justify-between gap-[12px]">
       <div class="flex min-w-0 flex-1 flex-col gap-[6px]">
         <h2 id="store-image-title" class="f-bold text-[28px] text-[#172033]">AI로 매장 대표 이미지 만들기</h2>
-        <p class="f-regular text-[15px] leading-[1.5] text-[#667085]">매장 정보를 바탕으로 대표 이미지 3장을 만들어 드려요</p>
+        <p class="f-regular text-[15px] leading-[1.5] text-[#667085]">생성한 이미지는 저장할 수 있어요. 매장 대표 이미지로 SNS 프로필 사진이나 배경으로도 사용해 보세요.</p>
         <p class="f-semibold text-[14px] text-[#0f766e]">이번 달 남은 생성 횟수 <span data-si-remaining th:text="${me.remainingStoreImages}">0</span>회</p>
       </div>
       <button type="button" data-si-close aria-label="닫기"
@@ -254,6 +254,15 @@
     <div class="flex min-h-0 w-full flex-1 flex-col gap-[20px] overflow-y-auto">
       <!-- 설정 -->
       <div data-si-phase="settings" class="flex w-full flex-col gap-[20px]">
+        <!-- 저장된 주요 고객·톤앤매너가 비어 있으면 생성을 막는다 (서버도 같은 검사) -->
+        <div data-si-info-required role="alert" th:hidden="${!infoMissing}"
+             th:with="infoMissing=${#strings.isEmpty(#strings.trim(store.targetCustomer)) or #strings.isEmpty(#strings.trim(store.toneManner))}"
+             class="flex w-full flex-col items-start gap-[10px] rounded-[12px] border border-[#fecaca] bg-[#fef2f2] px-[16px] py-[14px]">
+          <p class="f-semibold text-[14px] leading-[1.5] text-[#dc2626]">AI가 매장에 맞는 이미지를 만들 수 있도록 주요 고객과 톤앤매너를 먼저 입력해 주세요.</p>
+          <p class="f-regular text-[13px] leading-[1.5] text-[#b42318]">입력한 뒤 아래 '저장하기'를 누르면 이미지를 만들 수 있어요.</p>
+          <button type="button" data-si-go-info
+                  class="f-bold flex h-[38px] items-center rounded-full border border-[#dc2626] bg-white px-[16px] text-[14px] text-[#dc2626] hover:bg-[#fff5f5]">매장 정보 입력하기</button>
+        </div>
         <div class="flex w-full flex-wrap items-center gap-[8px]" aria-label="매장 정보 요약" data-si-summary></div>
         <div class="flex w-full flex-col gap-[10px]">
           <p class="f-semibold text-[14px] text-[#172033]">표현 방식</p>
@@ -286,14 +295,10 @@
         </div>
         <div class="flex w-full flex-col gap-[10px]">
           <p class="f-semibold text-[14px] text-[#172033]">추가 요청 (선택)</p>
-          <textarea data-si-extra maxlength="300" placeholder="예: 창가 자리에 햇살이 들어오는 느낌" aria-label="추가 요청 내용"
-                    oninput="this.nextElementSibling.textContent = this.value.length + '/300'"
+          <textarea data-si-extra maxlength="150" placeholder="예: 창가 자리에 햇살이 들어오는 느낌" aria-label="추가 요청 내용"
+                    oninput="this.nextElementSibling.textContent = this.value.length + '/150'"
                     class="f-regular h-[96px] w-full resize-none rounded-[12px] border border-[#d5dce7] bg-white p-[14px] text-[15px] leading-[1.45] text-[#172033] outline-none placeholder:text-[#667085] focus:border-[#2563eb]"></textarea>
-          <p class="f-regular w-full text-right text-[12px] text-[#667085]">0/300</p>
-          <div class="flex flex-wrap gap-[8px]" aria-label="추가 요청 예시" data-si-examples>
-            <button th:each="ex : ${ {'창가에 햇살이 드는 느낌', '손님이 있는 모습', '따뜻한 밤 조명', '테이블 위 대표 메뉴 강조'} }" type="button" th:text="|+ ${ex}|" th:data-example="${ex}"
-                    class="f-medium rounded-full border border-[#d5dce7] bg-white px-[12px] py-[6px] text-[13px] text-[#667085] hover:bg-[#f7f9fc]">예시</button>
-          </div>
+          <p class="f-regular w-full text-right text-[12px] text-[#667085]">0/150</p>
         </div>
       </div>
 
@@ -336,8 +341,6 @@
               class="f-bold flex h-[44px] items-center rounded-full border border-[#d0d7e2] bg-white px-[20px] text-[15px] text-[#667085] hover:bg-[#f7f9fc] disabled:opacity-40">취소</button>
       <button type="button" data-si-generate disabled
               class="f-bold flex h-[44px] items-center rounded-full border border-[#2563eb] bg-[#2563eb] px-[24px] text-[15px] text-white drop-shadow-[0px_10px_12px_rgba(37,99,235,0.14)] hover:bg-[#1d4ed8] disabled:opacity-40 disabled:hover:bg-[#2563eb]">이미지 만들기</button>
-      <button type="button" data-si-reset hidden
-              class="f-bold flex h-[44px] items-center rounded-full border border-[#d0d7e2] bg-white px-[20px] text-[15px] text-[#667085] hover:bg-[#f7f9fc]">설정 다시 하기</button>
       <button type="button" data-si-apply hidden disabled
               class="f-bold flex h-[44px] items-center rounded-full border border-[#2563eb] bg-[#2563eb] px-[24px] text-[15px] text-white drop-shadow-[0px_10px_12px_rgba(37,99,235,0.14)] hover:bg-[#1d4ed8] disabled:opacity-40 disabled:hover:bg-[#2563eb]">대표 이미지로 저장</button>
       <button type="button" data-si-done hidden
@@ -352,6 +355,8 @@
 <script th:inline="javascript">
   const IS_PRO = /*[[${!me.free}]]*/ false;
   const OPEN_IMAGE_CARD = /*[[${openImageCard}]]*/ false;
+  // 대표 이미지: 저장된 주요 고객·톤앤매너가 비면 생성 불가 (서버 StoreService.generateHeroImages와 같은 검사)
+  const INFO_MISSING = /*[[${#strings.isEmpty(#strings.trim(store.targetCustomer)) or #strings.isEmpty(#strings.trim(store.toneManner))}]]*/ false;
   const CHECK_ICON = /*[[@{/assets/a244b.svg}]]*/ "";
   let remainingImages = /*[[${me.remainingStoreImages}]]*/ 0;
 </script>
@@ -519,11 +524,10 @@
 
   const radioValue = (group) => { const on = Array.from(group.querySelectorAll("[data-chip]")).find(BG.isChipOn); return on ? on.dataset.value : ""; };
   const RADIO_GROUPS = ["[data-si-style]", "[data-si-mood]", "[data-si-scene]"];
-  const FOOTER = { settings: ["cancel", "generate"], generating: ["cancel", "generate"], result: ["reset", "apply"], saved: ["done", "saved-download"] };
-  const setPhase = (p) => {
+  const FOOTER = { settings: ["cancel", "generate"], generating: ["cancel", "generate"], result: ["cancel", "apply"], saved: ["done", "saved-download"] };  const setPhase = (p) => {
     phase = p;
     modal.querySelectorAll("[data-si-phase]").forEach((el) => (el.hidden = el.dataset.siPhase !== p));
-    ["cancel", "generate", "reset", "apply", "done", "saved-download"].forEach((k) => ($(`[data-si-${k}]`).hidden = !FOOTER[p].includes(k)));
+    ["cancel", "generate", "apply", "done", "saved-download"].forEach((k) => ($(`[data-si-${k}]`).hidden = !FOOTER[p].includes(k)));
     $("[data-si-close]").disabled = $("[data-si-cancel]").disabled = p === "generating";
     // 횟수를 다 쓰면 잠근다: 구독은 안내 문구 + 비활성, 무료는 누르면 구독 안내(data-upgrade-feature-name)
     const exhausted = remainingImages <= 0;
@@ -532,7 +536,7 @@
     const gen = $("[data-si-generate]");
     if (exhausted && !IS_PRO) gen.dataset.upgradeFeatureName = "대표 이미지 추가 생성";
     else delete gen.dataset.upgradeFeatureName;
-    gen.disabled = p === "generating" || (exhausted && IS_PRO) || !RADIO_GROUPS.every((sel) => radioValue($(sel)));
+    gen.disabled = p === "generating" || INFO_MISSING || (exhausted && IS_PRO) || !RADIO_GROUPS.every((sel) => radioValue($(sel)));
     $("[data-si-regenerate]").disabled = exhausted;
   };
 
@@ -560,16 +564,14 @@
       setPhase("settings");
     }));
 
-  // 추가 요청 예시: 기존 내용 뒤에 이어 붙이고 300자를 넘는 부분은 자른다.
-  $("[data-si-examples]").addEventListener("click", (e) => {
-    const btn = e.target.closest("[data-example]");
-    if (!btn) return;
-    const extra = $("[data-si-extra]");
-    const current = extra.value.trimEnd();
-    extra.value = (current ? current + ", " : "") + btn.dataset.example;
-    extra.value = extra.value.slice(0, 300);
-    extra.dispatchEvent(new Event("input"));
-    extra.focus();
+  // 매장 정보 입력하기: 팝업을 닫고 아직 비어 있는 칸(없으면 주요 타겟)의 직접 추가 입력칸으로 이동한다.
+  $("[data-si-go-info]").addEventListener("click", () => {
+    BG.closeModal(modal);
+    const sections = ["targetCustomer", "toneManner"].map((n) => form.querySelector(`[data-tag-value][name="${n}"]`).closest("[data-tag-section]"));
+    const target = sections.find((s) => !s.querySelector("[data-tag-value]").value.trim()) || sections[0];
+    target.scrollIntoView({ behavior: "smooth", block: "center" });
+    target.querySelector("[data-tag-input]").focus({ preventScroll: true });
+    history.replaceState(null, "", location.pathname);
   });
 
   // 한 번 만들 때마다 1회 차감 (3장 = 1회). 서버도 한도를 다시 검사한다.
@@ -637,7 +639,6 @@
   modal.addEventListener("mousedown", (e) => { if (e.target === modal) requestClose(); });
   document.addEventListener("keydown", (e) => { if (e.key === "Escape" && !modal.hidden && document.getElementById("confirm-dialog").hidden) requestClose(); });
   $("[data-si-generate]").addEventListener("click", generate);
-  $("[data-si-reset]").addEventListener("click", () => setPhase("settings"));
   $("[data-si-regenerate]").addEventListener("click", generate);
 
   // 고른 1장만 대표 이미지로 바로 저장한다 (나머지 2장은 저장하지 않는다). 저장 후 팝업에서 그 이미지만 내려받을 수 있다.

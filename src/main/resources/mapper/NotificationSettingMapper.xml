@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bizgent.mapper.NotificationSettingMapper">
+
+    <select id="findDisabledTypes" resultType="string">
+        SELECT NOTIFICATION_TYPE FROM NOTIFICATION_SETTING WHERE MEMBER_ID = #{memberId} AND ENABLED_YN = 'N'
+    </select>
+
+    <update id="save">
+        MERGE INTO NOTIFICATION_SETTING s
+        USING (SELECT #{memberId} AS MEMBER_ID, #{type} AS NOTIFICATION_TYPE FROM DUAL) v
+           ON (s.MEMBER_ID = v.MEMBER_ID AND s.NOTIFICATION_TYPE = v.NOTIFICATION_TYPE)
+         WHEN MATCHED THEN UPDATE SET s.ENABLED_YN = #{enabledYn}, s.UPDATED_AT = SYSDATE
+         WHEN NOT MATCHED THEN INSERT (MEMBER_ID, NOTIFICATION_TYPE, ENABLED_YN, UPDATED_AT)
+              VALUES (v.MEMBER_ID, v.NOTIFICATION_TYPE, #{enabledYn}, SYSDATE)
+    </update>
+
+    <delete id="deleteByMember">DELETE FROM NOTIFICATION_SETTING WHERE MEMBER_ID = #{memberId}</delete>
+</mapper>

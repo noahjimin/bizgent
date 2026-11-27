@@ -215,7 +215,13 @@ public class MockAiService implements AiService {
                 new Difference("이미지 비율", gc.ratio(), bc.ratio()),
                 new Difference("행동 유도 문구", gc.cta() ? "있음" : "없음", bc.cta() ? "있음" : "없음"),
                 new Difference("게시 채널", g.channels(), b.channels()),
-                new Difference("게시 시간대", gc.slot() + " (" + gc.hour() + "시)", bc.slot() + " (" + bc.hour() + "시)"));
+                new Difference("게시 시간대", gc.slot() + " (" + gc.hour() + "시)", bc.slot() + " (" + bc.hour() + "시)"),
+                new Difference("캠페인 목표", orDash(g.campaign().getGoal()), orDash(b.campaign().getGoal())),
+                new Difference("대상 메뉴", g.menuNames(), b.menuNames()),
+                new Difference("해시태그 수", gc.hashtags() + "개", bc.hashtags() + "개"),
+                new Difference("캡션 길이", gc.length() + "자", bc.length() + "자"),
+                new Difference("광고 이미지 사용", g.campaign().getContent().isImageOn() ? "사용" : "사용 안 함",
+                        b.campaign().getContent().isImageOn() ? "사용" : "사용 안 함"));
 
         return new Insights("enough", store.getStoreName() + "의 잘된 캠페인과 아쉬운 캠페인을 비교했어요",
                 "최근 게시한 캠페인 " + candidates.size() + "개 중 대상 메뉴 매출 증가율이 가장 높은 캠페인과 가장 낮은 캠페인을 비교했어요.",
@@ -303,7 +309,7 @@ public class MockAiService implements AiService {
 
     private static CampaignBrief brief(CampaignRow r, String role) {
         return new CampaignBrief(r.campaign().getCampaignId(), r.campaign().getTitle(), r.campaign().getPublishedAt(),
-                r.channels(), r.campaign().getThumbnailUrl(), role);
+                r.channels(), r.campaign().getThumbnailUrl(), role, r.menuNames(), r.change(), r.after());
     }
 
     private static CampaignComparison comparison(CampaignRow r, Reactions x, String reason) {
@@ -325,21 +331,23 @@ public class MockAiService implements AiService {
     }
 
     /** 게시한 시안 문구·이미지·시각을 규칙으로 판정한 결과 (실제 AI는 문구를 읽고 판단) */
-    private record Copy(String firstSentence, boolean benefitFirst, boolean cta, String ratio, String slot, int hour) {
+    private record Copy(String firstSentence, boolean benefitFirst, boolean cta, String ratio, String slot, int hour,
+            int length, int hashtags) {
 
         private static final Pattern BENEFIT = Pattern.compile("할인|%|원|한정|무료|1\\+1|증정|쿠폰");
         private static final Pattern CTA = Pattern.compile("방문|예약|주문|만나보세요|들러|지금");
 
         static Copy of(Campaign c) {
-            String text = c.getDrafts().stream().filter(d -> c.getSelectedDraftKeys().contains(d.getKey()))
-                    .map(Draft::getText).filter(Objects::nonNull).findFirst()
-                    .orElse(c.getDrafts().isEmpty() ? "" : Objects.requireNonNullElse(c.getDrafts().get(0).getText(), ""));
+            Draft shown = c.getDrafts().stream().filter(d -> c.getSelectedDraftKeys().contains(d.getKey()) && d.getText() != null)
+                    .findFirst().orElse(c.getDrafts().isEmpty() ? null : c.getDrafts().get(0));
+            String text = shown == null ? "" : Objects.requireNonNullElse(shown.getText(), "");
+            int hashtags = shown == null || !c.getContent().isHashtagOn() ? 0 : shown.getHashtags().size();
             String first = text.split("(?<=[.!?])\\s+", 2)[0].trim();
             List<String> ratios = c.getImage().getRatios().values().stream().distinct().toList();
             String ratio = !c.getContent().isImageOn() ? "이미지 없음" : ratios.isEmpty() ? "기본" : String.join(", ", ratios);
             int hour = c.getPublishedAt() == null ? 0 : c.getPublishedAt().getHour();
             return new Copy(first, BENEFIT.matcher(first).find(), CTA.matcher(text).find(), ratio,
-                    hour < 11 ? "오전" : hour < 17 ? "오후" : "저녁", hour);
+                    hour < 11 ? "오전" : hour < 17 ? "오후" : "저녁", hour, text.length(), hashtags);
         }
 
         String benefitLabel() {
@@ -380,6 +388,10 @@ public class MockAiService implements AiService {
         String names = String.join(", ", campaign.getProductIds().stream().map(store::productName)
                 .filter(n -> !n.isEmpty()).toList());
         return names.isEmpty() ? "대표 메뉴" : names;
+    }
+
+    private static String orDash(String value) {
+        return value == null || value.isBlank() ? "-" : value;
     }
 
     private static String noSpace(String value) {

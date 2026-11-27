@@ -10,23 +10,35 @@
   <input type="hidden" name="source">
 </form>
 
-<!-- 설정 메뉴 (계정 관리 / 이용 현황 / 로그아웃) -->
-<div th:fragment="settingsMenu" id="settings-menu" role="menu" aria-label="설정 메뉴" hidden
-     th:with="used=${me.usedThisMonth}"
+<!--
+  계정 메뉴 (사이드바 프로필 버튼·화면 상단 프로필 버튼이 함께 씀): 이름·이메일 / 계정 관리 / 알림 설정 / 도움말 및 피드백 /
+  결제 관리 / 이용 현황 / 로그아웃. 열고 닫기·키보드 이동은 app.js의 설정 메뉴 부분.
+-->
+<div th:fragment="settingsMenu" id="settings-menu" role="menu" aria-label="계정 메뉴" hidden
+     th:with="used=${me.usedThisMonth}, item='f-medium flex h-[36px] w-full items-center gap-[10px] rounded-[8px] px-[12px] text-left text-[14px] text-white outline-none hover:bg-white/10 focus-visible:bg-white/10'"
      class="fixed z-[55] flex w-[240px] flex-col rounded-[12px] bg-[#1f2937] p-[6px] shadow-[0px_12px_32px_0px_rgba(16,24,40,0.28)]">
-  <div class="flex h-[36px] items-center justify-between gap-[8px] px-[12px]">
-    <span class="f-bold truncate text-[14px] text-white" th:text="${me.memberName} + '님'">김사장님</span>
-    <span class="f-semibold shrink-0 rounded-full px-[8px] py-[2px] text-[11px]"
-          th:classappend="${me.free ? 'bg-[#14b8a6]/20 text-[#5eead4]' : 'bg-[#2563eb] text-white'}"
-          th:text="${me.free ? '무료 플랜' : '구독 플랜'}">무료 플랜</span>
+  <div class="flex flex-col gap-[2px] px-[12px] py-[8px]">
+    <div class="flex items-center justify-between gap-[8px]">
+      <span class="f-bold truncate text-[14px] text-white" th:text="${me.memberName} + '님'">김사장님</span>
+      <span class="f-semibold shrink-0 rounded-full px-[8px] py-[2px] text-[11px]"
+            th:classappend="${me.free ? 'bg-[#14b8a6]/20 text-[#5eead4]' : 'bg-[#2563eb] text-white'}"
+            th:text="${me.free ? 'Free' : 'Pro'}">Free</span>
+    </div>
+    <span class="f-regular truncate text-[12px] text-white/60" th:text="${me.email}">demo@bizgent.kr</span>
   </div>
   <div role="separator" class="mx-[-6px] my-[6px] h-px bg-white/10"></div>
-  <button type="button" role="menuitem" data-settings-close data-modal-open="account-modal"
-          class="f-medium flex h-[36px] w-full items-center justify-between rounded-[8px] px-[12px] text-left text-[14px] text-white outline-none hover:bg-white/10 focus-visible:bg-white/10">계정 관리</button>
+  <button type="button" role="menuitem" data-settings-close data-modal-open="account-modal" th:class="${item}">
+    <svg th:replace="~{fragments/common :: icon('pencil', 16, 1.8)}"></svg>계정 관리</button>
+  <button type="button" role="menuitem" data-settings-close data-notification-settings-open th:class="${item}">
+    <svg th:replace="~{fragments/common :: icon('bell', 16, 1.8)}"></svg>알림 설정</button>
+  <button type="button" role="menuitem" data-settings-close data-modal-open="info-help" th:class="${item}">
+    <svg th:replace="~{fragments/common :: icon('send', 16, 1.8)}"></svg>도움말 및 피드백</button>
+  <a role="menuitem" th:href="@{/subscription}" th:class="${item}">
+    <svg th:replace="~{fragments/common :: icon('ticket', 16, 1.8)}"></svg>결제 관리</a>
   <div class="relative" data-settings-sub-area>
-    <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-settings-sub-toggle
-            class="f-medium flex h-[36px] w-full items-center justify-between rounded-[8px] px-[12px] text-left text-[14px] text-white outline-none hover:bg-white/10 focus-visible:bg-white/10">
-      이용 현황
+    <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-settings-sub-toggle th:class="${item}">
+      <svg th:replace="~{fragments/common :: icon('chart', 16, 1.8)}"></svg>
+      <span class="flex-1">이용 현황</span>
       <svg viewBox="0 0 16 16" class="size-[14px] text-white/60" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
     </button>
     <div data-settings-sub hidden class="absolute top-[-6px] left-full pl-[8px]">
@@ -45,7 +57,7 @@
         <div role="separator" class="mx-[-6px] my-[6px] h-px bg-white/10"></div>
         <a role="menuitem" th:href="@{/subscription}"
            class="f-medium flex h-[36px] w-full items-center justify-between rounded-[8px] px-[12px] text-left text-[14px] text-white outline-none hover:bg-white/10 focus-visible:bg-white/10">
-          이용권 자세히 보기
+          요금제 자세히 보기
           <svg viewBox="0 0 16 16" class="size-[14px] text-white/60" aria-hidden="true"><path d="M6 3.5 10.5 8 6 12.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round"/></svg>
         </a>
       </div>
@@ -53,27 +65,61 @@
   </div>
   <div role="separator" class="mx-[-6px] my-[6px] h-px bg-white/10"></div>
   <form method="post" th:action="@{/logout}" data-confirm="로그아웃하시겠어요?" data-confirm-label="로그아웃">
-    <button type="submit" role="menuitem" data-settings-close
-            class="f-medium flex h-[36px] w-full items-center justify-between rounded-[8px] px-[12px] text-left text-[14px] text-white outline-none hover:bg-white/10 focus-visible:bg-white/10">로그아웃</button>
+    <button type="submit" role="menuitem" data-settings-close th:class="${item}">
+      <svg th:replace="~{fragments/common :: icon('chevron', 16, 1.8)}"></svg>로그아웃</button>
   </form>
 </div>
 
-<!-- 알림 목록 (SCR-U-COM ⑧): 항목을 누르면 읽음 처리 후 매출 데이터 올리기로 이동 -->
+<!-- 알림 목록 (SCR-U-COM ⑧): 항목을 누르면 읽음 처리 후 알림 유형별 화면(data-href)으로 이동 -->
 <div th:fragment="notificationMenu" id="notification-menu" role="menu" aria-label="알림" hidden
      class="fixed z-[55] flex max-h-[420px] w-[320px] flex-col rounded-[12px] border border-[#e5eaf1] bg-white p-[6px] shadow-[0px_12px_32px_0px_rgba(16,24,40,0.18)]">
   <p class="f-bold px-[12px] py-[8px] text-[15px] text-[#172033]">알림</p>
   <p th:if="${notifications.isEmpty()}" class="f-regular px-[12px] py-[24px] text-center text-[13px] text-[#98a2b3]">아직 알림이 없어요</p>
   <div th:unless="${notifications.isEmpty()}" class="flex min-h-0 flex-col overflow-y-auto">
-    <button th:each="n : ${notifications}" type="button" role="menuitem" th:attr="data-notification-id=${n.notificationId}"
+    <button th:each="n : ${notifications}" type="button" role="menuitem" th:attr="data-notification-id=${n.notificationId},data-href=${n.href}"
             class="flex w-full items-start gap-[8px] rounded-[8px] px-[12px] py-[10px] text-left outline-none hover:bg-[#f7f9fc] focus-visible:bg-[#f7f9fc]">
       <span class="mt-[6px] size-[6px] shrink-0 rounded-full" th:classappend="${n.read ? 'bg-transparent' : 'bg-[#2563eb]'}" th:attr="aria-label=${n.read ? null : '안 읽음'}"></span>
       <span class="flex min-w-0 flex-1 flex-col gap-[3px]">
-        <span class="f-bold truncate text-[14px] text-[#172033]" th:text="${n.campaignTitle}">캠페인</span>
+        <span class="f-bold truncate text-[14px] text-[#172033]" th:text="${n.title}">캠페인</span>
         <span class="f-regular text-[13px] leading-[1.45] text-[#667085]" th:text="${n.message}">알림 문구</span>
         <span class="f-semibold text-[12px]" th:classappend="${n.due ? 'text-[#2563eb]' : 'text-[#98a2b3]'}" th:text="${n.dueLabel}">예정</span>
       </span>
     </button>
   </div>
+</div>
+
+<!--
+  알림 설정 모달: 앱 안 알림 유형별 켜기/끄기 (NOTIFICATION_SETTING). 계정 메뉴 '알림 설정'을 누르면
+  app.js가 GET /api/notifications/settings로 현재 값을 받아 스위치를 맞춘 뒤 열고, 스위치를 누르면 바로 저장한다.
+-->
+<div th:fragment="notificationSettingsModal" id="notification-settings-modal" data-modal data-backdrop-close role="presentation" hidden
+     class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(23,32,51,0.4)]">
+  <section role="dialog" aria-modal="true" aria-labelledby="notification-settings-title"
+           class="flex w-[480px] max-w-[calc(100vw-32px)] flex-col gap-[20px] rounded-[20px] border border-[#e5eaf1] bg-white p-[24px] drop-shadow-[0px_18px_20px_rgba(16,24,40,0.1)]">
+    <div class="flex w-full items-start justify-between gap-[12px]">
+      <div class="flex flex-col gap-[6px]">
+        <h2 id="notification-settings-title" class="f-bold text-[24px] text-[#172033]">알림 설정</h2>
+        <p class="f-regular text-[14px] text-[#667085]">BizGent 안의 알림 목록으로 받는 알림만 있어요. 바꾸면 바로 저장돼요.</p>
+      </div>
+      <button type="button" data-modal-close aria-label="닫기" class="flex size-[36px] shrink-0 items-center justify-center rounded-full border border-[#e5eaf1] bg-[#f7f9fc] hover:bg-[#eef1f5]">
+        <img alt="" th:src="@{/assets/d0027.svg}" class="size-[18px]">
+      </button>
+    </div>
+    <ul class="flex flex-col divide-y divide-[#eef1f5] rounded-[14px] border border-[#e5eaf1]">
+      <li th:each="s : ${notificationSettingTypes}" class="flex items-center gap-[16px] px-[18px] py-[16px]">
+        <div class="flex min-w-0 flex-1 flex-col gap-[4px]">
+          <span th:id="|notification-setting-${s.type}|" class="f-bold text-[15px] text-[#172033]" th:text="${s.label}">성과 입력 알림</span>
+          <span class="f-regular text-[13px] leading-[1.5] text-[#667085]" th:text="${s.description}">설명</span>
+        </div>
+        <button type="button" role="switch" aria-checked="true" th:attr="data-notification-setting=${s.type},aria-labelledby=|notification-setting-${s.type}|"
+                class="shrink-0 rounded-full outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2">
+          <span data-switch-track class="relative block h-[24px] w-[40px] rounded-full bg-[#2563eb] transition-colors">
+            <span data-switch-knob class="absolute top-[2px] left-[18px] size-[20px] rounded-full bg-white transition-all"></span>
+          </span>
+        </button>
+      </li>
+    </ul>
+  </section>
 </div>
 
 <!-- 계정 관리 모달 -->
@@ -174,14 +220,14 @@
         data-confirm="정말 탈퇴하시겠어요? 탈퇴하면 매장 정보와 캠페인 기록을 다시 볼 수 없어요." data-confirm-label="탈퇴하기"></form>
 </div>
 
-<!-- 캠페인 이용 횟수 소진 안내: 무료는 구독 안내, 구독은 구독 관리 화면으로 이동 -->
+<!-- 캠페인 이용 횟수 소진 안내: Free는 Pro 안내, Pro는 요금제 화면으로 이동 -->
 <div th:fragment="upgradeNotice" id="upgrade-notice" data-modal data-backdrop-close role="presentation" th:hidden="${upgradeNotice == null}"
      class="fixed inset-0 z-50 flex items-center justify-center bg-[#172033]/35">
   <div role="dialog" aria-modal="true" aria-labelledby="campaign-limit-title"
        class="w-[400px] rounded-[20px] border border-[#e5eaf1] bg-white p-[28px] shadow-[0px_20px_48px_0px_rgba(16,24,40,0.18)]">
     <th:block th:if="${me.free}">
-      <h2 id="campaign-limit-title" class="f-bold text-[20px] text-[#172033]" th:text="|이번 달 무료 캠페인 ${me.monthlyCampaignLimit}회를 모두 사용했어요|">이번 달 무료 캠페인을 모두 사용했어요</h2>
-      <p class="f-regular mt-[10px] text-[14px] leading-[1.6] text-[#667085]">캠페인을 더 만들려면 구독 플랜을 확인해주세요.</p>
+      <h2 id="campaign-limit-title" class="f-bold text-[20px] text-[#172033]" th:text="|이번 달 Free 플랜 캠페인 ${me.monthlyCampaignLimit}회를 모두 사용했어요|">이번 달 Free 플랜 캠페인을 모두 사용했어요</h2>
+      <p class="f-regular mt-[10px] text-[14px] leading-[1.6] text-[#667085]">캠페인을 더 만들려면 Pro 플랜을 확인해 주세요.</p>
       <div class="mt-[24px] flex justify-end gap-[10px]">
         <button type="button" data-modal-close class="f-semibold h-[44px] rounded-full border border-[#d0d7e2] bg-white px-[18px] text-[15px] text-[#667085]">닫기</button>
         <a th:href="@{/subscription}" class="f-semibold flex h-[44px] items-center rounded-full bg-[#2563eb] px-[18px] text-[15px] text-white hover:bg-[#1d4ed8]">구독하기</a>
@@ -191,7 +237,7 @@
       <h2 id="campaign-limit-title" class="f-bold text-[20px] text-[#172033]" th:text="|이번 달 캠페인 이용 횟수 ${me.monthlyCampaignLimit}회를 모두 사용했어요|">이번 달 캠페인 이용 횟수를 모두 사용했어요</h2>
       <p class="f-regular mt-[10px] text-[14px] leading-[1.6] text-[#667085]" th:text="|다음 리셋일(${@fmt.monthDay(me.usageResetAt)})부터 다시 캠페인을 만들 수 있어요.|"></p>
       <div class="mt-[24px] flex justify-end">
-        <a th:href="@{/subscription}" class="f-semibold flex h-[44px] items-center rounded-full bg-[#2563eb] px-[18px] text-[15px] text-white hover:bg-[#1d4ed8]">구독 관리로 이동</a>
+        <a th:href="@{/subscription}" class="f-semibold flex h-[44px] items-center rounded-full bg-[#2563eb] px-[18px] text-[15px] text-white hover:bg-[#1d4ed8]">요금제로 이동</a>
       </div>
     </th:block>
   </div>
@@ -202,7 +248,7 @@
   <div data-dev-panel hidden class="flex w-[240px] flex-col gap-[12px] rounded-[14px] border border-[#e5eaf1] bg-white p-[14px] shadow-[0px_10px_24px_0px_rgba(16,24,40,0.12)]">
     <p class="f-bold text-[13px] text-[#172033]">개발 바로가기</p>
     <div class="flex flex-col gap-[4px]">
-      <a th:each="link : ${ { {'홈', '/'}, {'캠페인 보관함', '/campaigns'}, {'AI 캠페인 개선 방향', '/insights'}, {'이용권', '/subscription'} } }"
+      <a th:each="link : ${ { {'홈', '/'}, {'캠페인 보관함', '/campaigns'}, {'AI 캠페인 개선 방향', '/insights'}, {'요금제', '/subscription'} } }"
          th:href="@{${link[1]}}" th:text="${link[0]}"
          class="f-medium rounded-[8px] px-[8px] py-[6px] text-left text-[13px] text-[#667085] hover:bg-[#f4f6f9]">홈</a>
       <button type="button" data-new-campaign class="f-medium rounded-[8px] px-[8px] py-[6px] text-left text-[13px] text-[#667085] hover:bg-[#f4f6f9]">새 캠페인 1단계</button>
@@ -223,7 +269,7 @@
     <div class="flex flex-col gap-[6px]">
       <p class="f-semibold text-[12px] text-[#98a2b3]">요금제 (모의 결제)</p>
       <form method="post" th:action="@{/dev/plan}" class="flex gap-[4px] rounded-[10px] bg-[#f4f6f9] p-[3px]" role="group" aria-label="요금제 전환">
-        <button th:each="v : ${ { {'free', '무료'}, {'pro', '구독'} } }" name="plan" th:value="${v[0]}"
+        <button th:each="v : ${ { {'free', 'Free'}, {'pro', 'Pro'} } }" name="plan" th:value="${v[0]}"
                 th:attr="aria-pressed=${(v[0] == 'free') == me.free}" th:text="${v[1]}"
                 class="f-semibold flex-1 rounded-[8px] py-[6px] text-[12px]"
                 th:classappend="${(v[0] == 'free') == me.free ? 'bg-white text-[#2563eb] shadow-sm' : 'text-[#667085]'}">무료</button>
@@ -274,7 +320,7 @@
       <img alt="" th:src="@{/assets/c0a13.svg}" class="size-[38px]">
       <span th:if="${hasDueNotification}" data-notification-dot class="absolute top-[6px] right-[6px] size-[8px] rounded-full bg-[#ef4444] ring-2 ring-white"></span>
     </button>
-    <button type="button" aria-haspopup="menu" aria-label="계정 메뉴" data-settings-menu="below"
+    <button type="button" aria-haspopup="menu" aria-controls="settings-menu" aria-expanded="false" aria-label="계정 메뉴" data-settings-menu="below"
             class="f-bold flex size-[38px] items-center justify-center rounded-full border-2 border-white bg-[#eaf2ff] text-[13px] text-[#2563eb] hover:bg-[#dbe8ff]"
             th:text="${me.initial}">김</button>
   </div>

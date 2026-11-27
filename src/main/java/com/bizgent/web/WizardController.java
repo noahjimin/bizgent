@@ -15,6 +15,7 @@ import org.springframework.web.bind.annotation.RequestBody;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
 import org.springframework.web.multipart.MultipartFile;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import com.bizgent.domain.AiPlan;
 import com.bizgent.domain.Campaign;
@@ -227,7 +228,9 @@ public class WizardController {
     @ResponseBody
     public Map<String, Object> reminder(@PathVariable Long id, @RequestBody ReminderRequest body) {
         Campaign campaign = campaignService.find(id);
-        wizardService.setReminder(campaign, body.on());
+        if (wizardService.setReminder(campaign, body.on())) {
+            return Map.of("on", false, "message", "알림 설정에서 성과 입력 알림이 꺼져 있어요");
+        }
         return Map.of("on", campaign.getReminderAt() != null);
     }
 
@@ -238,22 +241,38 @@ public class WizardController {
             @RequestParam(defaultValue = "") String customGoal, @RequestParam(defaultValue = "") String productIds,
             @RequestParam(defaultValue = "") String newMenuNames, @RequestParam(defaultValue = "") String targetCustomers,
             @RequestParam(defaultValue = "") String toneManners, @RequestParam(defaultValue = "") String extraNote,
-            @RequestParam(defaultValue = "") String exit) {
+            @RequestParam(defaultValue = "") String exit, RedirectAttributes redirect) {
         Campaign draft = requireDraft();
+        boolean charged = CampaignService.isCharged(draft);
+        // 아직 이용 횟수를 차감하지 않은 캠페인의 ✕(중단): 캠페인과 관련 기록을 지운다. 횟수는 그대로.
+        if ("discard".equals(exit) && !charged) {
+            campaignService.delete(draft.getCampaignId());
+            redirect.addFlashAttribute("toast", "캠페인 생성을 중단했어요");
+            return "redirect:/";
+        }
         List<Long> ids = Arrays.stream(productIds.split(",")).map(String::trim).filter(s -> !s.isEmpty())
                 .map(Long::valueOf).toList();
         List<String> newMenus = Arrays.stream(newMenuNames.split("\\|")).toList();
         Runnable save = () -> wizardService.saveGoal(draft, goalOption, customGoal, ids, newMenus, targetCustomers,
                 toneManners, extraNote);
-        // SCR-U-004-1 ⑧: ✕로 나가면 입력값만 작성 중 상태로 저장하고 1단계는 잠그지 않는다.
+        // SCR-U-004-1 ⑧: ✕로 나가면 입력값만 작성 중 상태로 저장하고 1단계는 잠그지 않는다 (예전에 시작 때 차감한 캠페인).
         if (!exit.isEmpty()) {
             return saveAndLeave(draft, "1", exit, save);
+        }
+        // 2단계로 넘어가며 차감하므로, 그 사이 이번 달 한도가 찼으면 저장(1단계 잠금) 전에 돌려보낸다.
+        if (!charged && memberService.current().isCampaignLimitReached()) {
+            redirect.addFlashAttribute("upgradeNotice", true);
+            return "redirect:/";
         }
         save.run();
         if (draft.getGoal().isEmpty() || draft.getProductIds().isEmpty()) {
             draft.setLockedStep(null);
             wizardService.saveSteps(draft);
             return "redirect:/campaigns/new/1";
+        }
+        if (!campaignService.chargeUsage(draft)) {
+            redirect.addFlashAttribute("upgradeNotice", true);
+            return "redirect:/";
         }
         return "redirect:/campaigns/new/2";
     }
@@ -281,7 +300,7 @@ public class WizardController {
     public AiPlan reanalyzePlan(@RequestBody ReanalyzeRequest request) {
         Campaign draft = requireDraft("2");
         if (memberService.current().isFree()) {
-            throw new ForbiddenException("구독 플랜에서 사용할 수 있어요");
+            throw new ForbiddenException("Pro 플랜에서 사용할 수 있어요");
         }
         draft.setPlan(aiService.reanalyzePlan(storeService.get(), draft, request.feedback()));
         draft.getPlan().setSource("REANALYZE");
@@ -335,7 +354,7 @@ public class WizardController {
 
     private void requirePro() {
         if (memberService.current().isFree()) {
-            throw new ForbiddenException("구독 플랜에서 사용할 수 있어요");
+            throw new ForbiddenException("Pro 플랜에서 사용할 수 있어요");
         }
     }
 

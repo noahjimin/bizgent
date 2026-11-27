@@ -54,8 +54,32 @@ class StoreServiceHeroImageTest {
         when(data.store()).thenReturn(store());
 
         ForbiddenException e = assertThrows(ForbiddenException.class, () -> service.generateHeroImages(REQUEST));
-        assertEquals("이번 달 무료 생성 횟수를 모두 사용했어요. 구독하면 월 2회까지 만들 수 있어요", e.getMessage());
+        assertEquals("이번 달 Free 플랜 생성 횟수를 모두 사용했어요. Pro 플랜은 월 2회까지 만들 수 있어요", e.getMessage());
         verify(stores, never()).insertStoreImage(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void 주요_고객이나_톤앤매너가_비면_400_안내() {
+        when(data.member()).thenReturn(member(Plan.FREE, 1, 0));
+        Store s = store();
+        s.setToneManner(" ");
+        when(data.store()).thenReturn(s);
+
+        var e = assertThrows(org.springframework.web.server.ResponseStatusException.class, () -> service.generateHeroImages(REQUEST));
+        assertEquals(400, e.getStatusCode().value());
+        assertEquals(StoreService.HERO_INFO_REQUIRED, e.getReason());
+        verify(stores, never()).insertStoreImage(org.mockito.ArgumentMatchers.any());
+    }
+
+    @Test
+    void 추가_요청은_150자에서_자른다() {
+        when(data.member()).thenReturn(member(Plan.FREE, 1, 0));
+        when(data.store()).thenReturn(store());
+
+        service.generateHeroImages(new StoreImageRequest("일러스트", "따뜻한 감성", "매장 내부", null, "가".repeat(200)));
+        ArgumentCaptor<StoreImageRow> rows = ArgumentCaptor.forClass(StoreImageRow.class);
+        verify(stores, times(3)).insertStoreImage(rows.capture());
+        assertEquals(150, rows.getValue().getExtraRequest().length());
     }
 
     private static Member member(Plan plan, int limit, int used) {
@@ -73,6 +97,8 @@ class StoreServiceHeroImageTest {
         s.setStoreId(10L);
         s.setStoreName("모먼트 카페");
         s.setCategory("카페·디저트");
+        s.setTargetCustomer("20대, 직장인");
+        s.setToneManner("따뜻한");
         return s;
     }
 }

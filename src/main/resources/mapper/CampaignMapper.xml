@@ -193,6 +193,10 @@
         SELECT COUNT(*) FROM INSIGHT_CAMPAIGN WHERE CAMPAIGN_ID = #{campaignId}
     </select>
 
+    <update id="updateUsageMonth">
+        UPDATE CAMPAIGN SET USAGE_MONTH = #{usageMonth} WHERE CAMPAIGN_ID = #{campaignId}
+    </update>
+
     <delete id="deleteCampaign">
         DELETE FROM CAMPAIGN WHERE CAMPAIGN_ID = #{campaignId} AND STORE_ID = #{storeId}
     </delete>

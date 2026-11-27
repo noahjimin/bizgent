@@ -236,6 +236,7 @@
     if (reminder) {
       const on = reminder.getAttribute("aria-checked") !== "true";
       const res = await BG.postJson(`/api/campaigns/${reminder.dataset.campaignId}/reminder`, { on });
+      if (res.message) BG.toast(res.message);
       reminder.setAttribute("aria-checked", String(res.on));
       const track = reminder.querySelector("[data-switch-track]");
       track.classList.toggle("bg-[#2563eb]", res.on);

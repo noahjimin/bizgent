@@ -5,9 +5,14 @@ import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
-import org.springframework.web.servlet.mvc.support.RedirectAttributes;
+import org.springframework.web.bind.annotation.ResponseBody;
+
+import java.time.LocalDate;
+import java.util.Map;
 
 import com.bizgent.domain.InsightReport;
+import com.bizgent.domain.Plan;
+import com.bizgent.service.CodeService;
 import com.bizgent.service.CampaignService;
 import com.bizgent.service.InsightService;
 import com.bizgent.service.MemberService;
@@ -22,6 +27,7 @@ public class InsightController {
     private final InsightService insightService;
     private final MemberService memberService;
     private final CampaignService campaignService;
+    private final CodeService codes;
 
     /** @param report 지난 분석 기록 ID (없으면 지금 데이터 기준 분석) */
     @GetMapping("/insights")
@@ -47,18 +53,26 @@ public class InsightController {
     }
 
     @GetMapping("/subscription")
-    public String subscription(@RequestParam(required = false) Long resume, Model model) {
+    public String subscription(@RequestParam(required = false) Long resume, @RequestParam(required = false) String plan,
+            Model model) {
+        // 랜딩 "Pro로 시작하기"로 왔을 때: 결제 팝업은 열지 않고 Pro 카드만 강조한다.
+        model.addAttribute("highlightPro", "pro".equals(plan));
         // 캠페인 생성 중 '요금제 보기'로 왔으면 작성하던 캠페인으로 돌아가는 버튼을 보여 준다.
         model.addAttribute("resumeCampaign", resume == null ? null : campaignService.findAll().stream()
                 .filter(c -> c.getCampaignId().equals(resume) && !c.isPublished()).findFirst().orElse(null));
         return "subscription";
     }
 
-    /** 구독하기 (SCR-U-010 ⑤): 상태값 모의 결제로 구독 플랜 전환 */
+    /**
+     * 구독하기 (SCR-U-010 ⑤): 요금제 화면의 모의 결제 팝업이 JSON으로 부른다. 실제 결제는 하지 않고 SUBSCRIPTION만 바꾼다.
+     * nextBillingDate는 화면 표시용(오늘부터 한 달 뒤)이며 저장하지 않는다.
+     */
     @PostMapping("/subscription")
-    public String subscribe(@RequestParam(required = false) Long resume, RedirectAttributes redirect) {
+    @ResponseBody
+    public Map<String, Object> subscribe() {
         memberService.subscribe();
-        redirect.addFlashAttribute("toast", "구독 플랜으로 전환되었어요");
-        return "redirect:/subscription" + (resume == null ? "" : "?resume=" + resume);
+        LocalDate next = LocalDate.now().plusMonths(1);
+        return Map.of("campaignLimit", codes.pricePlan(Plan.PRO).getMonthlyCampaignLimit(),
+                "nextBillingDate", next.getYear() + "년 " + next.getMonthValue() + "월 " + next.getDayOfMonth() + "일");
     }
 }

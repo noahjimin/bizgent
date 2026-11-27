@@ -11,17 +11,37 @@
 
   <div class="relative mx-auto flex max-w-[1200px] flex-col gap-[48px] px-[40px] pt-[24px] pb-[64px]">
     <section class="relative flex flex-col items-center pt-[28px]">
+      <!-- 장식: 연한 동심원·점 격자(정적) + 흐린 원과 작은 도형(천천히 떠다님). 화면 읽기 프로그램에는 숨긴다 -->
+      <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 -top-[24px] h-[400px] overflow-hidden">
+        <div class="absolute inset-0 [background-image:radial-gradient(rgba(37,99,235,0.16)_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(180deg,#000_0%,transparent_80%)]"></div>
+        <span th:each="r : ${ {340, 520, 700} }" class="absolute top-[190px] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(37,99,235,0.09)]"
+              th:style="|width:${r}px;height:${r}px|"></span>
+        <span class="home-float absolute top-[40px] left-[6%] size-[200px] rounded-full bg-[#93c5fd]/30 blur-3xl"></span>
+        <span class="home-float home-float-slow absolute top-[150px] right-[5%] size-[220px] rounded-full bg-[#5eead4]/30 blur-3xl"></span>
+        <span class="home-float absolute top-[96px] left-[15%] size-[22px] rotate-12 rounded-[7px] bg-[#2563eb]/15"></span>
+        <span class="home-float home-float-slow absolute top-[230px] left-[22%] size-[10px] rounded-full bg-[#14b8a6]/35"></span>
+        <span class="home-float home-float-slow absolute top-[70px] right-[17%] size-[14px] rounded-full bg-[#2563eb]/25"></span>
+        <span class="home-float absolute top-[260px] right-[13%] size-[26px] -rotate-12 rounded-[8px] border-2 border-[#14b8a6]/30"></span>
+      </div>
+
       <button type="button" data-subscribe
-              class="absolute top-0 right-0 flex h-[34px] items-center gap-[6px] rounded-full bg-white px-[14px] text-[13px] font-semibold text-[#172033] shadow-[0_4px_20px_rgba(15,23,42,0.06)] transition duration-150 hover:-translate-y-[1px] hover:text-[#2563eb]">
+              class="absolute top-0 right-0 z-10 flex h-[34px] items-center gap-[6px] rounded-full bg-white px-[14px] text-[13px] font-semibold text-[#172033] shadow-[0_4px_20px_rgba(15,23,42,0.06)] transition duration-150 hover:-translate-y-[1px] hover:text-[#2563eb]">
         <span class="text-[#f59e0b]"><svg th:replace="~{fragments/common :: icon('crown', 15, 1.8)}"></svg></span>
         플랜 업그레이드
       </button>
 
-      <p class="text-[14px] font-medium text-[#475569]" th:text="|${me.memberName}님의 마케팅 작업실 · ${store.storeName}|">김사장님의 마케팅 작업실</p>
-      <h1 class="mt-[10px] pb-[4px] text-center text-[40px] leading-[1.25] font-extrabold tracking-[-0.02em] text-[#172033]">오늘은 어떤 마케팅을 해볼까요?</h1>
-      <p class="mt-[8px] text-[15px] text-[#475569]">매장 정보와 목표만 알려주면 AI가 홍보 캠페인을 기획하고 콘텐츠까지 만들어 드려요.</p>
+      <!-- 인사하는 캐릭터 + 말풍선 -->
+      <div class="relative flex items-center gap-[10px]">
+        <span class="flex size-[56px] items-center justify-center rounded-full bg-white shadow-[0_8px_22px_rgba(37,99,235,0.18)]">
+          <img th:src="@{/images/app-icon/favicon.svg}" alt="" class="size-[36px]">
+        </span>
+        <p class="relative rounded-[14px] bg-white px-[14px] py-[8px] text-[14px] font-semibold text-[#334155] shadow-[0_6px_18px_rgba(15,23,42,0.08)] before:absolute before:top-1/2 before:-left-[5px] before:size-[10px] before:-translate-y-1/2 before:rotate-45 before:bg-white before:content-['']"
+           th:text="|${me.memberName}님의 마케팅 작업실 · ${store.storeName}|">김사장님의 마케팅 작업실</p>
+      </div>
+      <h1 class="relative mt-[14px] pb-[4px] text-center text-[40px] leading-[1.25] font-extrabold tracking-[-0.02em] text-[#172033]">오늘은 어떤 마케팅을 해볼까요?</h1>
+      <p class="relative mt-[8px] text-[15px] text-[#475569]">매장 정보와 목표만 알려주면 AI가 홍보 캠페인을 기획하고 콘텐츠까지 만들어 드려요.</p>
 
-      <div class="mt-[28px] flex justify-center gap-[12px]">
+      <div class="relative mt-[28px] flex justify-center gap-[12px]">
         <button type="button" data-new-campaign
                 class="flex h-[56px] items-center gap-[8px] rounded-[28px] px-[28px] text-[16px] font-bold text-white shadow-[0_8px_24px_rgba(37,99,235,0.25)] transition duration-150 ease-in-out hover:-translate-y-[2px] hover:shadow-[0_12px_30px_rgba(37,99,235,0.34)] active:scale-[0.98] motion-reduce:hover:translate-y-0 bg-[#2563eb] hover:bg-[#1d4ed8]">
           <svg th:replace="~{fragments/common :: icon('plus', 20, 2.4)}"></svg>
@@ -33,32 +53,21 @@
           AI로 매장 대표 이미지 생성하기
         </a>
       </div>
-      <!-- 빠른 작업 줄이 움직이지 않도록 높이를 유지한다 -->
-      <p class="mt-[16px] h-[20px] text-[13px] leading-[20px] text-[#475569]"
-         th:text="|${me.free ? '무료' : '구독'} 플랜 · 이번 달 캠페인 ${me.monthlyCampaignLimit}회 중 ${me.remainingCampaigns}회 남음|"></p>
-      <div aria-hidden="true" class="h-[12px]"></div>
     </section>
 
-    <!-- 빠른 작업: 고유 기능이 있는 화면으로 바로 이동 (일반 캠페인 생성과 같은 버튼은 두지 않는다) -->
-    <nav aria-label="빠른 작업" class="flex justify-center gap-[28px]">
-      <th:block th:each="q : ${ {
-          {'대표 이미지', 'image', '#14b8a6', '/store?imageCard=open', ''},
-          {'매출 올리기', 'upload', '#8b5cf6', '/performance?upload=open', ''},
-          {'성과 보기', 'chart', '#4f46e5', '/performance', ''},
-          {'개선 방향', 'bulb', '#f59e0b', '/insights', ''}
-        } }">
-        <a th:if="${q[3] != ''}" th:href="@{${q[3]}}" class="group flex w-[80px] flex-col items-center gap-[10px]">
-          <span class="flex size-[56px] items-center justify-center rounded-full text-white shadow-[0_8px_18px_rgba(15,23,42,0.12)] transition-transform duration-200 ease-out group-hover:-translate-y-[3px] group-hover:scale-105 motion-reduce:transition-none"
-                th:style="'background-color:' + ${q[2]}"><svg th:replace="~{fragments/common :: icon(${q[1]}, 24, 1.8)}"></svg></span>
-          <span class="text-[13px] font-medium whitespace-nowrap text-[#334155]" th:text="${q[0]}"></span>
-        </a>
-        <button th:if="${q[3] == ''}" type="button" data-new-campaign th:attr="data-channels=${q[4]},data-source=${q[4] != '' ? 'quick' : null}"
-                class="group flex w-[80px] flex-col items-center gap-[10px]">
-          <span class="flex size-[56px] items-center justify-center rounded-full text-white shadow-[0_8px_18px_rgba(15,23,42,0.12)] transition-transform duration-200 ease-out group-hover:-translate-y-[3px] group-hover:scale-105 motion-reduce:transition-none"
-                th:style="'background-color:' + ${q[2]}"><svg th:replace="~{fragments/common :: icon(${q[1]}, 24, 1.8)}"></svg></span>
-          <span class="text-[13px] font-medium whitespace-nowrap text-[#334155]" th:text="${q[0]}"></span>
-        </button>
+    <!-- 빠른 작업: 사이드바·상단 버튼과 겹치지 않는 지금 상태 요약 (남은 횟수, 작성 중 캠페인, 이번 주 매출, 매출 올리기) -->
+    <nav aria-label="빠른 작업" class="-mt-[16px] flex flex-wrap justify-center gap-[14px]">
+      <a th:replace="~{:: quickCard('ticket', '#2563eb', '이번 달 남은 캠페인',
+           |${me.remainingCampaigns}회 / ${me.monthlyCampaignLimit}회|, |${me.free ? 'Free' : 'Pro'} 플랜 · 요금제 보기|, '/subscription', null)}"></a>
+      <th:block th:if="${resumeDraft != null}">
+        <a th:replace="~{:: quickCard('pencil', '#f59e0b', '작성 중인 캠페인 이어서 만들기', ${resumeDraft.title},
+             |${resumeDraft.stepNumber}/${stepCount}단계부터 이어서|, '/campaigns?campaign=' + ${resumeDraft.campaignId}, '/campaigns/' + ${resumeDraft.campaignId} + '/resume')}"></a>
       </th:block>
+      <th:block th:with="weekValue=${weekSales == null ? '매출 데이터 없음' : @fmt.won(weekSales.amount)},
+                         weekSub=${weekSales == null ? '매출을 올리면 요약해 드려요' : (weekSales.change == null ? '지난주 매출 없음' : '지난주 대비 ' + (weekSales.change >= 0 ? '▲ ' : '▼ ') + (weekSales.change >= 0 ? weekSales.change : -weekSales.change) + '%') + ' · ' + weekSales.from.monthValue + '/' + weekSales.from.dayOfMonth + '~' + weekSales.to.monthValue + '/' + weekSales.to.dayOfMonth}">
+        <a th:replace="~{:: quickCard('chart', '#4f46e5', '이번 주 매출 요약', ${weekValue}, ${weekSub}, '/performance?period=7', null)}"></a>
+      </th:block>
+      <a th:replace="~{:: quickCard('upload', '#8b5cf6', '매출 데이터 올리기', '엑셀·영수증·직접 입력', '성과분석에서 바로 열려요', '/performance?upload=open', null)}"></a>
     </nav>
 
     <section class="flex flex-col gap-[16px]">
@@ -118,37 +127,60 @@
     </section>
 
     <section class="flex flex-col gap-[16px]">
-      <h2 class="text-[22px] font-bold text-[#172033]">추천 콘텐츠 유형</h2>
-      <!-- 캠페인 생성 1단계 목표와 같은 항목. 누르면 그 목표가 선택된 채로 새 캠페인을 시작한다.
-           {목표, 배경색, 강조색, 이미지, 줄 수, 해시태그 여부} -->
-      <div class="grid grid-cols-4 gap-[16px]">
-        <button type="button" data-new-campaign data-source="quick" th:each="t : ${ {
-            {'신메뉴/신상품 홍보', '#fdecf3', '#db2777', '93c88.png', 2, false},
-            {'재방문 유도', '#eaf2ff', '#2563eb', '', 4, false},
-            {'매장 인지도 확대', '#ddf8f3', '#0e9384', '', 0, true},
-            {'할인/이벤트 홍보', '#e0f2fe', '#0369a1', '2cbe7.png', 1, false},
-            {'신규 고객 유치', '#fff0e7', '#ea580c', 'a299e.png', 1, false},
-            {'재고 소진 프로모션', '#fff7d6', '#b7791f', '77d12.png', 0, false},
-            {'비인기 메뉴 살리기', '#f1ebff', '#7c3aed', 'afdbb.png', 3, false},
-            {'기타 (직접 입력)', '#fef9c3', '#a16207', '', 3, false}
-          } }"
-                th:attr="data-goal=${t[0]},aria-label=|${t[0]} 목표로 새 캠페인 시작|"
-                class="group relative h-[88px] cursor-pointer overflow-hidden rounded-[16px] px-[18px] py-[16px] text-left outline-none focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2" th:style="'background-color:' + ${t[1]}">
-          <span class="relative z-10 block max-w-[130px] text-[15px] leading-[1.35] font-bold text-[#172033]" th:text="${t[0]}"></span>
-          <span aria-hidden="true" class="absolute right-[-14px] bottom-[-34px] flex w-[92px] rotate-[10deg] flex-col gap-[5px] rounded-[10px] bg-white p-[7px] shadow-[0_8px_20px_rgba(15,23,42,0.14)] transition-transform duration-200 ease-out group-hover:-translate-y-[8px] group-hover:rotate-[4deg] motion-reduce:transition-none">
-            <img th:if="${t[3] != ''}" alt="" th:src="@{'/assets/' + ${t[3]}}" class="h-[52px] w-full rounded-[6px] object-cover">
-            <span th:if="${t[5]}" class="flex flex-wrap gap-[3px] pb-[30px]">
-              <span th:each="tag : ${ {'#카페', '#신메뉴', '#라떼', '#데일리'} }" class="rounded-full px-[5px] py-[1px] text-[8px] font-semibold"
-                    th:style="|color:${t[2]};background-color:${t[2]}14|" th:text="${tag}"></span>
-            </span>
-            <span th:each="i : ${t[4] > 0 ? #numbers.sequence(0, t[4] - 1) : {}}" class="block h-[5px] rounded-full bg-[#e2e8f0]"
-                  th:style="|width:${i % 2 == 1 ? 62 : 100}%;${i == 0 ? 'background-color:' + t[2] + '40' : ''}|"></span>
-          </span>
+      <div class="flex items-end justify-between">
+        <h2 class="text-[22px] font-bold text-[#172033]">추천 콘텐츠 유형</h2>
+        <p class="text-[14px] text-[#667085]">카드를 누르면 그 목표로 새 캠페인을 시작해요</p>
+      </div>
+      <!-- 캠페인 생성 1단계 목표와 같은 항목·순서. 이미지는 static/images/home/content-1~8.jpg, 없으면 회색 자리표시 -->
+      <div class="relative" data-types>
+        <button th:each="dir : ${ {-1, 1} }" type="button" th:aria-label="${dir < 0 ? '이전 콘텐츠 유형' : '다음 콘텐츠 유형'}"
+                th:attr="data-dir=${dir}" onclick="this.closest('[data-types]').querySelector('[data-types-scroller]').scrollBy({ left: this.dataset.dir * 532, behavior: 'smooth' })"
+                class="absolute top-[140px] z-10 flex size-[40px] items-center justify-center rounded-full border border-[#e5eaf1] bg-white/95 text-[#334155] shadow-[0_8px_20px_rgba(15,23,42,0.12)] hover:text-[#2563eb]"
+                th:classappend="${dir < 0 ? '-left-[16px]' : '-right-[16px]'}">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path th:attr="d=${dir < 0 ? 'm15 18-6-6 6-6' : 'm9 18 6-6-6-6'}"/>
+          </svg>
         </button>
+        <div data-types-scroller class="-mx-[8px] flex snap-x gap-[16px] overflow-x-auto scroll-smooth px-[8px] pt-[4px] pb-[16px] [scrollbar-width:thin]">
+          <button type="button" data-new-campaign data-source="quick" th:each="t, ts : ${ {
+              {'신메뉴/신상품 홍보', '새로 나온 메뉴를 먼저 알려요'},
+              {'재방문 유도', '다녀간 손님이 다시 오게 해요'},
+              {'매장 인지도 확대', '우리 가게를 더 많은 사람에게 알려요'},
+              {'할인/이벤트 홍보', '할인과 이벤트 소식을 빠르게 전해요'},
+              {'신규 고객 유치', '처음 오는 손님을 우리 가게로 이끌어요'},
+              {'재고 소진 프로모션', '남은 재고를 알뜰하게 팔아요'},
+              {'비인기 메뉴 살리기', '덜 팔리는 메뉴에 관심을 모아요'},
+              {'기타 (직접 입력)', '원하는 목표를 직접 적어요'}
+            } }"
+                  th:attr="data-goal=${t[0]},aria-label=|${t[0]} 목표로 새 캠페인 시작|"
+                  class="group flex w-[250px] shrink-0 snap-start flex-col overflow-hidden rounded-[20px] bg-white text-left shadow-[0_4px_20px_rgba(15,23,42,0.06)] outline-none transition duration-200 hover:-translate-y-[3px] hover:shadow-[0_12px_28px_rgba(15,23,42,0.12)] focus-visible:ring-2 focus-visible:ring-[#2563eb] focus-visible:ring-offset-2 motion-reduce:hover:translate-y-0">
+            <span class="relative block aspect-[4/5] w-full overflow-hidden bg-[#eef1f5]">
+              <img th:src="@{|/images/home/content-${ts.count}.jpg|}" alt="" loading="lazy" onerror="this.remove()"
+                   class="absolute inset-0 size-full object-cover transition-transform duration-300 group-hover:scale-[1.03] motion-reduce:transition-none">
+            </span>
+            <span class="flex flex-col gap-[4px] px-[16px] pt-[14px] pb-[16px]">
+              <span class="text-[16px] font-bold text-[#172033]" th:text="${t[0]}"></span>
+              <span class="text-[13px] leading-[1.45] text-[#667085]" th:text="${t[1]}"></span>
+            </span>
+          </button>
+        </div>
       </div>
     </section>
   </div>
 </div>
 </th:block>
+
+<!-- 빠른 작업 카드. postHref가 있으면 상태를 바꾸는 이동이라 POST로 보낸다(app.js data-post-href) -->
+<a th:fragment="quickCard(icon, color, label, value, sub, href, postHref)" th:href="@{${href}}" th:attr="data-post-href=${postHref}"
+   class="group flex w-[264px] min-w-0 items-center gap-[12px] rounded-[18px] border border-white/70 bg-white/90 px-[14px] py-[12px] shadow-[0_6px_20px_rgba(15,23,42,0.06)] backdrop-blur-sm transition duration-150 hover:-translate-y-[2px] hover:shadow-[0_10px_26px_rgba(15,23,42,0.10)] motion-reduce:hover:translate-y-0">
+  <span class="flex size-[44px] shrink-0 items-center justify-center rounded-[14px] text-white" th:style="|background-color:${color}|">
+    <svg th:replace="~{fragments/common :: icon(${icon}, 22, 1.8)}"></svg>
+  </span>
+  <span class="flex min-w-0 flex-col">
+    <span class="truncate text-[12px] font-medium text-[#667085]" th:text="${label}"></span>
+    <span class="truncate text-[16px] font-bold text-[#172033] group-hover:text-[#2563eb]" th:text="${value}"></span>
+    <span class="truncate text-[12px] text-[#667085]" th:text="${sub}"></span>
+  </span>
+</a>
 </body>
 </html>
