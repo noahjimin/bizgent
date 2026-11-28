@@ -26,7 +26,7 @@ import lombok.RequiredArgsConstructor;
 @RequiredArgsConstructor
 public class SalesAnalysisService {
 
-    public static final Map<String, String> PERIOD_LABELS = Map.of("7", "최근 7일", "30", "최근 30일", "all", "전체 기간",
+    public static final Map<String, String> PERIOD_LABELS = Map.of("7", "최근 기록된 7일", "30", "최근 기록된 30일", "all", "전체 기간",
             "custom", "직접 선택");
     /** 직접 선택 기간의 최대 길이 */
     public static final int MAX_CUSTOM_DAYS = 366;
@@ -53,7 +53,8 @@ public class SalesAnalysisService {
             Integer linkedChange) {
     }
 
-    public record DailyPoint(String key, String label, long amount) {
+    /** amount: 그날 매출 기록이 없으면 null (0원으로 보지 않는다) */
+    public record DailyPoint(String key, String label, Long amount) {
     }
 
     /** 간트 막대: x1·x2는 선택 기간 안으로 자른 위치, start·end는 실제 게시 후 7일, result·change는 CampaignRow 값 */
@@ -89,7 +90,8 @@ public class SalesAnalysisService {
     }
 
     /** campaignRows: 선택 기간에 게시한 캠페인, campaignDetails: 게시한 모든 캠페인 (성과 상세 팝업용) */
-    public record View(LocalDate lastUpload, Range range, Summary summary, List<DailyPoint> series, List<Band> bands,
+    /** lastSaleDate: 마지막 매출 기록일(기간 계산 기준), recordedDays: 선택 기간 중 매출 기록이 있는 날 수 */
+    public record View(LocalDate lastSaleDate, int recordedDays, Range range, Summary summary, List<DailyPoint> series, List<Band> bands,
             List<MenuRow> menuRows, List<CampaignRow> campaignRows, List<CampaignRow> campaignDetails,
             List<WeekdayRow> weekdayRows) {
 
@@ -153,7 +155,8 @@ public class SalesAnalysisService {
             LocalDate p = r.campaign().getPublishedAt().toLocalDate();
             return !r.periodEnd().isBefore(cur.start()) && !p.isAfter(cur.end());
         }).toList();
-        return new View(last, current, summary(sales, overlapping, current, previous, compareLabel),
+        int recordedDays = (int) in(sales, current).stream().map(Sale::getSaleDate).distinct().count();
+        return new View(last, recordedDays, current, summary(sales, overlapping, current, previous, compareLabel),
                 dailySeries(sales, current), bands(overlapping, current), menuRows(sales, current, previous), rows,
                 details, weekdayRows(sales, current));
     }
@@ -175,7 +178,7 @@ public class SalesAnalysisService {
                 .collect(Collectors.groupingBy(Sale::getSaleDate, Collectors.summingLong(Sale::getAmount)));
         List<DailyPoint> out = new ArrayList<>();
         for (LocalDate d = r.start(); !d.isAfter(r.end()); d = d.plusDays(1)) {
-            out.add(new DailyPoint(d.toString(), d.getMonthValue() + "월 " + d.getDayOfMonth() + "일", byDay.getOrDefault(d, 0L)));
+            out.add(new DailyPoint(d.toString(), d.getMonthValue() + "월 " + d.getDayOfMonth() + "일", byDay.get(d)));
         }
         return out;
     }
@@ -220,11 +223,11 @@ public class SalesAnalysisService {
         }).toList();
     }
 
-    /** 홈 '이번 주 매출 요약': 마지막 매출일까지 7일(from~to) 매출과 그 전 7일 대비 증감(%) */
+    /** 홈 '최근 기록된 7일 매출': 마지막 매출 기록일까지 7일(from~to) 매출과 그 전 7일 대비 증감(%) */
     public record WeekSummary(long amount, Integer change, LocalDate from, LocalDate to) {
     }
 
-    /** 성과분석 '최근 7일'과 같은 기준. 매출 데이터가 없으면 null */
+    /** 성과분석 '최근 기록된 7일'과 같은 기준. 매출 데이터가 없으면 null */
     public WeekSummary weekSummary() {
         List<Sale> sales = data.sales();
         if (sales.isEmpty()) {
@@ -294,7 +297,7 @@ public class SalesAnalysisService {
         for (DayOfWeek dow : DayOfWeek.values()) {
             List<Sale> mine = cur.stream().filter(s -> s.getSaleDate().getDayOfWeek() == dow).toList();
             long amount = sum(mine, Sale::getAmount);
-            long dayCount = r.start().datesUntil(r.end().plusDays(1)).filter(d -> d.getDayOfWeek() == dow).count();
+            long dayCount = mine.stream().map(Sale::getSaleDate).distinct().count();
             rows.add(new WeekdayRow(labels[dow.getValue() - 1], sum(mine, Sale::getQuantity), amount,
                     total == 0 ? 0 : (int) Math.round(amount * 100.0 / total), dayCount == 0 ? 0 : Math.round((double) amount / dayCount), false));
             max = Math.max(max, amount);

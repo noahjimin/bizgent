@@ -164,22 +164,23 @@ public class MockAiService implements AiService {
         Copy gc = Copy.of(g.campaign());
         Copy bc = Copy.of(b.campaign());
 
-        // Good이 앞서고 Bad가 부족한 항목: {Good이 잘한 점, Bad에 부족한 점, 잘된 점 제목, 개선 제목, 개선 근거}
+        // Good에는 있고 Bad에는 없는 차이: {Good의 방식, Bad에 없던 점, Good 쪽 관찰 제목, 다음에 시험할 제목, 근거}
+        // 두 캠페인은 메뉴·게시일·채널·시간이 모두 달라 이 차이를 매출 변화의 원인으로 단정하지 않는다.
         List<String[]> wins = new ArrayList<>();
         if (gc.benefitFirst() && !bc.benefitFirst()) {
-            wins.add(new String[] {"첫 문장의 혜택 표시", "첫 문장 혜택 표시", "첫 문장에 혜택을 먼저 보여줬어요",
+            wins.add(new String[] {"첫 문장의 혜택 표시", "첫 문장 혜택 표시", "첫 문장에 혜택을 먼저 적었어요",
                     "첫 문장에 혜택을 적어보세요", "Bad 첫 문장 혜택 없음"});
         }
         if (gc.cta() && !bc.cta()) {
-            wins.add(new String[] {"행동 유도 문구", "행동 유도 문구", "행동 유도 문구로 방문을 이끌었어요",
-                    "행동 유도 문구를 추가해 보세요", "Bad 행동 유도 문구 없음"});
+            wins.add(new String[] {"행동 유도 문구", "행동 유도 문구", "행동 유도 문구를 넣었어요",
+                    "행동 유도 문구를 넣어보세요", "Bad 행동 유도 문구 없음"});
         }
         if (!gc.ratio().equals(bc.ratio())) {
             wins.add(new String[] {gc.ratio() + " 이미지", "채널에 맞는 이미지 비율", "채널에 맞는 " + gc.ratio() + " 이미지를 썼어요",
                     gc.ratio() + " 이미지를 써보세요", "Good " + gc.ratio() + " · Bad " + bc.ratio()});
         }
         if (!gc.slot().equals(bc.slot())) {
-            wins.add(new String[] {gc.slot() + " 게시", "고객이 많이 보는 시간대 게시", gc.slot() + "에 게시해 반응이 좋았어요",
+            wins.add(new String[] {gc.slot() + " 게시", "고객이 많이 보는 시간대 게시", gc.slot() + "에 게시했어요",
                     gc.slot() + " 게시를 시도해 보세요", "Good " + gc.slot() + " · Bad " + bc.slot()});
         }
         if (wins.isEmpty()) {
@@ -191,18 +192,18 @@ public class MockAiService implements AiService {
         String goal = gc.benefitFirst() ? "할인/이벤트 홍보" : "재방문 유도";
 
         String goodPoints = String.join(", ", top.stream().map(w -> w[0]).toList());
-        Conclusion conclusion = new Conclusion("Good 캠페인은 " + goodPoints + " 덕분에 잘됐고, Bad 캠페인은 "
-                + String.join(", ", top.stream().map(w -> w[1]).toList()) + " 부분이 부족했어요. 다음 캠페인에는 "
-                + goodPoints + " 방식을 적용해 보세요.", goal, goodProduct);
+        Conclusion conclusion = new Conclusion("대상 메뉴 매출 증가율이 높은 캠페인(" + signed(g.change()) + ")에만 있던 점: " + goodPoints
+                + ". 낮은 캠페인(" + signed(b.change()) + ")과는 메뉴·게시일·채널도 달라 이것만으로 매출이 달라졌다고 보긴 어려워요. "
+                + "다음 캠페인에서 이 방식을 시험해 보세요.", goal, goodProduct);
 
         List<Suggestion> strengths = new ArrayList<>();
         List<Suggestion> improvements = new ArrayList<>();
         for (int i = 0; i < top.size(); i++) {
             String[] w = top.get(i);
-            strengths.add(new Suggestion("g-" + (i + 1), w[2], g.campaign().getTitle() + "에서 효과를 본 방식이에요. 다음 "
-                    + g.menuNames() + " 캠페인에도 적용해 보세요.", "Good 매출 " + signed(g.change()), false, goal, goodProduct));
+            strengths.add(new Suggestion("g-" + (i + 1), w[2], "매출 증가율이 높았던 " + g.campaign().getTitle() + "에서 쓴 방식이에요. 다음 "
+                    + g.menuNames() + " 캠페인에서 시험해 보세요.", "Good 매출 " + signed(g.change()), false, goal, goodProduct));
             improvements.add(new Suggestion("b-" + (i + 1), w[3], b.campaign().getTitle() + "에는 이 부분이 없었어요. "
-                    + "다음 캠페인에서 바꿔 보세요.", w[4], false, goal, null));
+                    + "다음 캠페인에서 시험해 보세요.", w[4], false, goal, null));
         }
 
         CampaignComparison good = comparison(g, Reactions.of(g.campaign()),
@@ -235,10 +236,10 @@ public class MockAiService implements AiService {
         List<Suggestion> out = new ArrayList<>();
         out.add(t.change() != null && t.change() > 0
                 ? new Suggestion("s-1", "게시 후 " + t.menuNames() + " 매출이 올랐어요",
-                        "게시 전 7일보다 게시 후 7일에 더 많이 팔렸어요. 같은 메뉴로 한 번 더 알려보세요.",
+                        "게시 전 7일보다 게시 후 7일 매출이 높았어요. 같은 메뉴로 한 번 더 알려보며 비교해 보세요.",
                         "대상 메뉴 매출 " + signed(t.change()), false, "신메뉴/신상품 홍보", product)
-                : new Suggestion("s-1", "게시 후에도 " + t.menuNames() + " 매출을 지켰어요",
-                        "큰 변화는 없었지만 판매가 꾸준했어요. 혜택을 더해 다시 알려보세요.",
+                : new Suggestion("s-1", "게시 후 " + t.menuNames() + " 매출은 큰 변화가 없었어요",
+                        "게시 전후 7일 매출이 비슷했어요. 다음에는 혜택을 더해 알려보며 비교해 보세요.",
                         "게시 후 7일 매출 " + won(t.after()), false, "할인/이벤트 홍보", product));
 
         // 게시 후 7일을 평일·주말로 나눠 일평균 비교
@@ -248,15 +249,15 @@ public class MockAiService implements AiService {
         if (weekend > 0 && weekday > 0) {
             boolean weekendUp = weekend >= weekday;
             int diff = (int) Math.round(((weekendUp ? weekend : weekday) / (weekendUp ? weekday : weekend) - 1) * 100);
-            out.add(new Suggestion("s-2", weekendUp ? "주말에 반응이 더 좋았어요" : "평일에도 꾸준히 팔렸어요",
+            out.add(new Suggestion("s-2", weekendUp ? "주말 매출이 더 높았어요" : "평일 매출이 더 높았어요",
                     weekendUp ? "주말 매출이 평일보다 높았어요. 금요일 저녁에 주말 혜택을 미리 알려보세요."
                             : "평일 매출이 주말보다 높았어요. 출근·점심 시간대 고객을 겨냥해 보세요.",
                     (weekendUp ? "주말" : "평일") + " 일평균 매출 +" + diff + "%", false, "재방문 유도", product));
         }
         int saves = Reactions.of(t.campaign()).saves();
         if (saves > 0) {
-            out.add(new Suggestion("s-3", "저장이 많아 다시 찾을 고객이 늘었어요",
-                    "게시물을 저장한 고객은 다시 방문할 가능성이 높아요. 저장한 고객을 위한 재방문 쿠폰을 안내해 보세요.",
+            out.add(new Suggestion("s-3", "게시물 저장이 많았어요",
+                    "저장 수는 예시 데이터라 실제 방문으로 이어졌는지는 알 수 없어요. 다음에는 재방문 쿠폰을 함께 안내해 보세요.",
                     "저장 " + number(saves) + "회", true, "재방문 유도", product));
         }
         return out;
@@ -270,24 +271,24 @@ public class MockAiService implements AiService {
         int lateChange = first == 0 ? 0 : (int) Math.round((late / first - 1) * 100);
         List<Suggestion> out = new ArrayList<>();
         out.add(lateChange < 0
-                ? new Suggestion("i-1", "3일차 이후 매출이 줄었어요",
-                        "한 번 게시한 뒤 추가 게시가 없어 반응이 금방 줄었어요. 주 2회 정도 꾸준히 올려보세요.",
+                ? new Suggestion("i-1", "4일차 이후 매출이 줄었어요",
+                        "게시 후 4~7일차 일평균 매출이 1~3일차보다 낮았어요. 다음에는 주 2회 정도 나눠 올려보며 비교해 보세요.",
                         "4~7일차 일평균 " + lateChange + "%", false, "매장 인지도 확대", product)
                 : new Suggestion("i-1", "추가 게시로 상승세를 이어가 보세요",
-                        "후반에도 매출이 유지됐어요. 이때 한 번 더 게시하면 효과를 더 키울 수 있어요.",
+                        "4~7일차에도 매출이 1~3일차보다 낮지 않았어요. 이 시기에 한 번 더 게시해 보며 비교해 보세요.",
                         "4~7일차 일평균 +" + lateChange + "%", false, "매장 인지도 확대", product));
         Copy c = Copy.of(t.campaign());
         if (!c.benefitFirst()) {
             out.add(new Suggestion("i-2", "첫 문장에 혜택이 없었어요",
-                    "할인이나 한정 혜택이 본문 뒤쪽에 있으면 놓치기 쉬워요. 첫 문장에 가격이나 혜택을 먼저 적어보세요.",
+                    "할인이나 한정 혜택이 본문 뒤쪽에 있으면 놓치기 쉬워요. 다음에는 첫 문장에 가격이나 혜택을 먼저 적어보세요.",
                     "첫 문장 혜택 표시 없음", false, "할인/이벤트 홍보", product));
         } else if (!c.cta()) {
             out.add(new Suggestion("i-2", "행동을 이끄는 문구가 없었어요",
                     "'지금 방문하기', '예약하기' 같은 문구로 다음 행동을 안내해 보세요.",
                     "행동 유도 문구 없음", false, "재방문 유도", product));
         } else {
-            out.add(new Suggestion("i-2", "참여형 문구로 댓글을 늘려보세요",
-                    "질문이나 투표를 넣으면 댓글과 공유가 늘어 더 많은 고객에게 보여요.",
+            out.add(new Suggestion("i-2", "참여형 문구를 시험해 보세요",
+                    "질문이나 투표를 넣어 댓글 수가 달라지는지 비교해 보세요. 반응 수는 예시 데이터예요.",
                     "댓글 " + number(Reactions.of(t.campaign()).comments()) + "개", true, "매장 인지도 확대", product));
         }
         return out;

@@ -40,7 +40,7 @@ public class HomeController {
     public String home(Model model) {
         List<Campaign> all = campaignService.findAll();
         model.addAttribute("recent", all.stream().limit(10).toList());
-        // 빠른 작업: 가장 최근에 수정한 작성 중 캠페인 (findAll은 최근 수정 순), 최근 7일 매출 요약
+        // 빠른 작업: 가장 최근에 수정한 작성 중 캠페인 (findAll은 최근 수정 순), 최근 기록된 7일 매출 요약
         model.addAttribute("resumeDraft", all.stream().filter(c -> !c.isPublished()).findFirst().orElse(null));
         model.addAttribute("weekSales", salesAnalysisService.weekSummary());
         model.addAttribute("stepCount", Campaign.STEPS.size());

@@ -55,4 +55,27 @@ class SalesAnalysisLinkedTest {
         assertEquals(null, later.summary().linkedChange());
         assertEquals(0, later.bands().size());
     }
+
+    @Test
+    void 기록이_없는_날은_0원이_아니라_빈_값이고_요일_평균에서도_뺀다() {
+        LocalDate mon = LocalDate.of(2026, 9, 7); // 월요일
+        // 9/7(월) 7,000원, 9/14(월) 기록 없음, 9/20(일)까지 → 최근 기록된 7일은 9/14~9/20, 9/14는 비어 있다
+        List<Sale> sales = List.of(
+                new Sale(1L, mon, 1L, 1, 7000, "manual"),
+                new Sale(2L, mon.plusDays(8), 1L, 1, 3000, "manual"),   // 9/15(화)
+                new Sale(3L, mon.plusDays(13), 1L, 1, 5000, "manual")); // 9/20(일)
+        when(data.sales()).thenReturn(sales);
+        when(data.campaigns()).thenReturn(List.of());
+        when(data.store()).thenReturn(new Store());
+
+        View v = service.analyze("7", null);
+        assertEquals(LocalDate.of(2026, 9, 20), v.lastSaleDate());
+        assertEquals(2, v.recordedDays());
+        assertEquals(null, v.series().get(0).amount(), "9/14 기록 없음");
+        assertEquals(3000L, v.series().get(1).amount());
+
+        View all = service.analyze("all", null);
+        // 월요일은 9/7(7,000원)만 기록이 있다: 9/14를 0원으로 세면 3,500원이 된다
+        assertEquals(7000, all.weekdayRows().get(0).dailyAvg());
+    }
 }

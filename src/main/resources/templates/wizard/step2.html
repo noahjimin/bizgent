@@ -95,8 +95,8 @@
             <th:block th:each="s, i : ${ { {'a56a6.svg', '예상 도달', plan.reach}, {'8bcef.svg', '추천 게시 빈도', plan.frequency}, {'33c78.svg', '추천 진행 기간', plan.duration} } }">
               <div th:unless="${i.first}" class="h-[52px] w-px shrink-0 bg-[#e5eaf1]"></div>
               <div class="flex h-[92px] min-w-0 flex-1 items-center justify-center gap-[13px]">
-                <span class="flex size-[42px] shrink-0 items-center justify-center rounded-[14px] bg-[#eaf2ff]"><img alt="" th:src="@{'/assets/' + ${s[0]}}" class="size-[20px]"></span>
-                <div class="flex w-[150px] flex-col gap-[4px] whitespace-nowrap">
+                <span class="flex size-[42px] shrink-0 items-center justify-center rounded-[14px] bg-[#eaf2ff] max-xl:hidden"><img alt="" th:src="@{'/assets/' + ${s[0]}}" class="size-[20px]"></span>
+                <div class="flex w-[150px] flex-col gap-[4px] whitespace-nowrap max-xl:w-auto">
                   <p class="f-medium text-[14px] text-[#667085]" th:text="${s[1]}"></p>
                   <p class="f-bold text-[20px] text-[#172033]" th:text="${s[2] == null ? '-' : s[2]}"></p>
                 </div>

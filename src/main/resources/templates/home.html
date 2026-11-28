@@ -27,7 +27,7 @@
       <button type="button" data-subscribe
               class="absolute top-0 right-0 z-10 flex h-[34px] items-center gap-[6px] rounded-full bg-white px-[14px] text-[13px] font-semibold text-[#172033] shadow-[0_4px_20px_rgba(15,23,42,0.06)] transition duration-150 hover:-translate-y-[1px] hover:text-[#2563eb]">
         <span class="text-[#f59e0b]"><svg th:replace="~{fragments/common :: icon('crown', 15, 1.8)}"></svg></span>
-        플랜 업그레이드
+        <span th:text="${me.free ? 'Pro로 업그레이드' : '요금제 보기'}">Pro로 업그레이드</span>
       </button>
 
       <!-- 인사하는 캐릭터 + 말풍선 -->
@@ -55,7 +55,7 @@
       </div>
     </section>
 
-    <!-- 빠른 작업: 사이드바·상단 버튼과 겹치지 않는 지금 상태 요약 (남은 횟수, 작성 중 캠페인, 이번 주 매출, 매출 올리기) -->
+    <!-- 빠른 작업: 사이드바·상단 버튼과 겹치지 않는 지금 상태 요약 (남은 횟수, 작성 중 캠페인, 최근 기록된 7일 매출, 매출 올리기) -->
     <nav aria-label="빠른 작업" class="-mt-[16px] flex flex-wrap justify-center gap-[14px]">
       <a th:replace="~{:: quickCard('ticket', '#2563eb', '이번 달 남은 캠페인',
            |${me.remainingCampaigns}회 / ${me.monthlyCampaignLimit}회|, |${me.free ? 'Free' : 'Pro'} 플랜 · 요금제 보기|, '/subscription', null)}"></a>
@@ -64,8 +64,8 @@
              |${resumeDraft.stepNumber}/${stepCount}단계부터 이어서|, '/campaigns?campaign=' + ${resumeDraft.campaignId}, '/campaigns/' + ${resumeDraft.campaignId} + '/resume')}"></a>
       </th:block>
       <th:block th:with="weekValue=${weekSales == null ? '매출 데이터 없음' : @fmt.won(weekSales.amount)},
-                         weekSub=${weekSales == null ? '매출을 올리면 요약해 드려요' : (weekSales.change == null ? '지난주 매출 없음' : '지난주 대비 ' + (weekSales.change >= 0 ? '▲ ' : '▼ ') + (weekSales.change >= 0 ? weekSales.change : -weekSales.change) + '%') + ' · ' + weekSales.from.monthValue + '/' + weekSales.from.dayOfMonth + '~' + weekSales.to.monthValue + '/' + weekSales.to.dayOfMonth}">
-        <a th:replace="~{:: quickCard('chart', '#4f46e5', '이번 주 매출 요약', ${weekValue}, ${weekSub}, '/performance?period=7', null)}"></a>
+                         weekSub=${weekSales == null ? '매출을 올리면 요약해 드려요' : (weekSales.change == null ? '직전 7일 기록 없음' : '직전 7일 대비 ' + (weekSales.change >= 0 ? '▲ ' : '▼ ') + (weekSales.change >= 0 ? weekSales.change : -weekSales.change) + '%') + ' · ' + weekSales.from.monthValue + '/' + weekSales.from.dayOfMonth + '~' + weekSales.to.monthValue + '/' + weekSales.to.dayOfMonth}">
+        <a th:replace="~{:: quickCard('chart', '#4f46e5', '최근 기록된 7일 매출', ${weekValue}, ${weekSub}, '/performance?period=7', null)}"></a>
       </th:block>
       <a th:replace="~{:: quickCard('upload', '#8b5cf6', '매출 데이터 올리기', '엑셀·영수증·직접 입력', '성과분석에서 바로 열려요', '/performance?upload=open', null)}"></a>
     </nav>

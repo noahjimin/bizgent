@@ -9,20 +9,23 @@
 <aside th:fragment="summaryPanel(variant)" data-summary-panel aria-label="확정된 캠페인 내용"
        th:with="plan=${draft.plan}, cs=${draft.content}, goal=${#strings.isEmpty(draft.goal) ? (#strings.isEmpty(draft.goalOption) ? '-' : draft.goalOption) : draft.goal},
                 menuLine=${menuNames.size() > 1 ? menuNames[0] + ' 외 ' + (menuNames.size() - 1) + '개' : (menuNames.isEmpty() ? '-' : menuNames[0])}"
-       class="fixed top-[104px] right-0 bottom-0 w-[300px] overflow-y-auto border-l border-[#e5e7eb] bg-white">
+       class="w-full border-b border-[#e5e7eb] bg-white max-lg:order-1 lg:fixed lg:top-[104px] lg:right-0 lg:bottom-0 lg:w-[300px] lg:overflow-y-auto lg:border-b-0 lg:border-l">
   <div class="flex w-full flex-col gap-[10px] px-[20px] pt-[24px] pb-[20px]">
     <div class="flex w-full items-center gap-[8px]">
       <img alt="" th:src="@{/assets/1d326.svg}" class="size-[16px] shrink-0" data-summary-body>
       <p class="f-bold min-w-0 flex-1 text-[15px] text-[#172033]" data-summary-body>확정된 캠페인 내용</p>
+      <!-- 1024px 미만: 본문 위에 접어 두고 이 버튼으로 펼친다 -->
+      <button type="button" data-summary-more aria-expanded="false"
+              class="f-semibold shrink-0 rounded-full px-[12px] py-[6px] text-[13px] text-[#2563eb] hover:bg-[#eff6ff] lg:hidden">확정된 내용 보기</button>
       <button type="button" data-summary-toggle aria-label="패널 접기"
-              class="flex size-[28px] shrink-0 items-center justify-center rounded-[8px] bg-[#f7f9fc] hover:bg-[#eef1f5]">
+              class="max-lg:hidden flex size-[28px] shrink-0 items-center justify-center rounded-[8px] bg-[#f7f9fc] hover:bg-[#eef1f5]">
         <img alt="" th:src="@{/assets/79845.svg}" class="size-[15px]" data-summary-arrow>
       </button>
     </div>
     <p class="f-regular w-full text-[12px] leading-[18px] text-[#667085]" data-summary-body>이전 단계에서 확정되어 수정할 수 없어요</p>
   </div>
 
-  <div class="flex w-full flex-col gap-[16px] px-[20px] pt-[4px] pb-[24px]" data-summary-body>
+  <div class="flex w-full flex-col gap-[16px] px-[20px] pt-[4px] pb-[24px]" data-summary-body data-summary-detail>
     <div th:if="${variant == 'goal'}" class="flex w-full flex-col gap-[12px] rounded-[16px] border border-[#e5eaf1] bg-white p-[16px] shadow-[0px_4px_12px_0px_rgba(16,24,40,0.03)]">
       <p class="f-bold w-full text-[12px] text-[#0f766e]">1단계 목표 설정</p>
       <div class="flex w-full flex-col gap-[20px]">
@@ -74,25 +77,39 @@
   </div>
   <script>
     (() => {
-      // 접힘 상태는 이 브라우저에만 기억한다.
+      // 1024px 이상: 오른쪽 고정 패널, 접힘 상태는 이 브라우저에만 기억한다.
+      // 1024px 미만: 본문 위에 놓고 '확정된 내용 보기'로 내용만 펼친다 (기본 접힘).
       const panel = document.querySelector("[data-summary-panel]");
       const main = document.querySelector("[data-wizard-main]");
-      const apply = (collapsed) => {
-        panel.classList.toggle("w-[300px]", !collapsed);
-        panel.classList.toggle("w-[68px]", collapsed);
-        main.classList.toggle("pr-[300px]", !collapsed);
-        main.classList.toggle("pr-[68px]", collapsed);
-        panel.querySelectorAll("[data-summary-body]").forEach((el) => (el.hidden = collapsed));
-        panel.querySelector("[data-summary-arrow]").classList.toggle("rotate-180", collapsed);
-        panel.querySelector("[data-summary-toggle]").setAttribute("aria-label", collapsed ? "패널 펼치기" : "패널 접기");
-      };
+      const detail = panel.querySelector("[data-summary-detail]");
+      const more = panel.querySelector("[data-summary-more]");
+      const narrow = matchMedia("(max-width: 1023.98px)");
       let collapsed = false;
+      let open = false;
+      const apply = () => {
+        const folded = !narrow.matches && collapsed;
+        panel.classList.toggle("lg:w-[300px]", !folded);
+        panel.classList.toggle("lg:w-[68px]", folded);
+        main.classList.toggle("lg:pr-[300px]", !folded);
+        main.classList.toggle("lg:pr-[68px]", folded);
+        panel.querySelectorAll("[data-summary-body]").forEach((el) => (el.hidden = folded));
+        if (narrow.matches) detail.hidden = !open;
+        panel.querySelector("[data-summary-arrow]").classList.toggle("rotate-180", folded);
+        panel.querySelector("[data-summary-toggle]").setAttribute("aria-label", folded ? "패널 펼치기" : "패널 접기");
+        more.textContent = open ? "접기" : "확정된 내용 보기";
+        more.setAttribute("aria-expanded", String(open));
+      };
       try { collapsed = localStorage.getItem("bizgent-summary-collapsed") === "1"; } catch {}
-      apply(collapsed);
+      apply();
+      narrow.addEventListener("change", apply);
       panel.querySelector("[data-summary-toggle]").addEventListener("click", () => {
         collapsed = !collapsed;
-        apply(collapsed);
+        apply();
         try { localStorage.setItem("bizgent-summary-collapsed", collapsed ? "1" : "0"); } catch {}
+      });
+      more.addEventListener("click", () => {
+        open = !open;
+        apply();
       });
     })();
   </script>
@@ -151,7 +168,7 @@
 
 <!-- 하단 "다음" 버튼 -->
 <footer th:fragment="footer(label, confirmTitle, confirmBody, disabled)"
-        class="sticky bottom-0 z-10 flex h-[88px] shrink-0 items-center justify-center border-t border-[#e5eaf1] bg-white px-[70px]">
+        class="sticky bottom-0 z-10 flex h-[88px] shrink-0 items-center justify-center border-t border-[#e5eaf1] bg-white px-[24px] lg:px-[70px]">
   <div class="flex w-full max-w-[1000px] items-center justify-end">
     <button type="button" data-confirm-next data-next-button th:attr="data-confirm-title=${confirmTitle},data-confirm-body=${confirmBody}" th:disabled="${disabled}"
             class="flex h-[56px] items-center gap-[8px] rounded-full border border-[#2563eb] bg-[#2563eb] px-[24px] shadow-[0px_10px_24px_0px_rgba(37,99,235,0.14)] hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:opacity-40">

@@ -16,9 +16,9 @@ body {
   margin: 0;
   min-height: 100vh;
 }
-/* 앱 화면은 데스크톱 고정 폭, 반응형으로 만든 화면(랜딩)은 body에 data-responsive */
+/* 앱 화면은 태블릿(768px 창, 스크롤바 제외)까지만 맞춘다. 더 좁으면 가로 스크롤. 반응형으로 만든 화면(랜딩)은 body에 data-responsive */
 body:not([data-responsive]) {
-  min-width: 1180px;
+  min-width: 720px;
   min-height: 100vh;
   background: #ffffff;
 }

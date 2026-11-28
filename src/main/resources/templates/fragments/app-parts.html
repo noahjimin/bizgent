@@ -315,7 +315,7 @@
   </nav>
   <div class="flex items-center gap-[10px]">
     <button type="button" data-subscribe
-            class="f-bold flex h-[38px] items-center rounded-full bg-white px-[16px] text-[14px] whitespace-nowrap text-[#2563eb] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">플랜 업그레이드</button>
+            class="f-bold flex h-[38px] items-center rounded-full bg-white px-[16px] text-[14px] whitespace-nowrap text-[#2563eb] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]" th:text="${me.free ? 'Pro로 업그레이드' : '요금제 보기'}">Pro로 업그레이드</button>
     <button type="button" aria-haspopup="menu" aria-label="알림" data-notification-menu="below" class="relative size-[38px]">
       <img alt="" th:src="@{/assets/c0a13.svg}" class="size-[38px]">
       <span th:if="${hasDueNotification}" data-notification-dot class="absolute top-[6px] right-[6px] size-[8px] rounded-full bg-[#ef4444] ring-2 ring-white"></span>

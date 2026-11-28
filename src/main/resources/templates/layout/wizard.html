@@ -8,7 +8,7 @@
 <body>
 <div class="flex min-h-screen flex-col bg-[#f7f9fc]" data-wizard
      th:with="showSummary=${step == '2' or step == '3-1' or step == '3-2' or step == '4'}">
-  <header class="sticky top-0 z-20 flex h-[104px] shrink-0 items-center justify-between border-b border-[#e5eaf1] bg-white px-[40px]">
+  <header class="sticky top-0 z-20 flex h-[104px] shrink-0 items-center justify-between border-b border-[#e5eaf1] bg-white px-[24px] lg:px-[40px]">
     <div class="flex h-[42px] w-[147px] items-center gap-[10px]">
       <a th:href="@{/}" aria-label="캠페인 만들기 닫기" data-wizard-close class="flex size-[42px] shrink-0 items-center justify-center rounded-full bg-[#f7f9fc] hover:bg-[#eef1f5]">
         <img alt="" th:src="@{/assets/ee41f.svg}" class="size-[20px]">
@@ -19,7 +19,7 @@
     </div>
 
     <!-- 단계 표시줄 -->
-    <ol class="relative h-[72px] w-[900px] shrink-0" aria-label="캠페인 생성 단계" th:with="current=${stepIndex}">
+    <ol class="relative h-[72px] w-[900px] shrink-0 max-xl:[zoom:0.78] max-lg:[zoom:0.6]" aria-label="캠페인 생성 단계" th:with="current=${stepIndex}">
       <li th:each="c, s : ${ { {81, 122}, {235, 116}, {395, 110}, {549, 116}, {697, 122} } }" aria-hidden="true"
           class="absolute top-[15px] h-[2px]" th:classappend="${s.index < current ? 'bg-[#2563eb]' : 'bg-[#e5eaf1]'}"
           th:style="|left:${c[0]}px;width:${c[1]}px|"></li>
@@ -34,10 +34,10 @@
         <span class="mt-[12px] text-[13px] whitespace-nowrap" th:classappend="${state == 'upcoming' ? 'f-medium text-[#6b7280]' : 'f-bold text-[#1d4ed8]'}" th:text="${st[1]}"></span>
       </li>
     </ol>
-    <div class="h-[42px] w-[147px]" aria-hidden="true"></div>
+    <div class="h-[42px] w-[147px] max-xl:hidden" aria-hidden="true"></div>
   </header>
 
-  <main class="flex flex-1 flex-col" th:classappend="${showSummary ? 'pr-[300px]' : ''}" data-wizard-main>
+  <main class="flex flex-1 flex-col max-lg:order-2" th:classappend="${showSummary ? 'lg:pr-[300px]' : ''}" data-wizard-main>
     <th:block th:replace="${content}"></th:block>
   </main>
 

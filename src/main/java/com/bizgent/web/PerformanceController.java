@@ -46,7 +46,7 @@ public class PerformanceController {
             custom = parseRange(start, end);
             if (custom == null) {
                 p = "30";
-                model.addAttribute("toast", "기간을 다시 확인해 주세요. 최근 30일 기준으로 보여드릴게요.");
+                model.addAttribute("toast", "기간을 다시 확인해 주세요. 최근 기록된 30일 기준으로 보여드릴게요.");
             }
         }
         model.addAttribute("period", p);

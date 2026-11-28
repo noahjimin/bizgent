@@ -24,7 +24,7 @@
 
     <div th:if="${hasDrafts}" class="flex w-full max-w-[1000px] items-start gap-[24px]">
       <article th:each="d : ${draft.drafts}" data-draft-card th:attr="data-key=${d.key}"
-               class="flex h-[536px] min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border-2 border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
+               class="flex h-[536px] min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] max-xl:h-auto max-xl:min-h-[536px] border-2 border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
         <div class="relative h-[228px] w-full shrink-0 bg-[#eef1f5]">
           <img data-draft-image th:alt="|시안 ${d.key} 광고 이미지|" th:src="${d.imageUrl}" th:hidden="${#strings.isEmpty(d.imageUrl)}" class="absolute inset-0 size-full object-cover">
           <div class="absolute inset-0 bg-gradient-to-b from-[rgba(23,32,51,0.04)] to-[rgba(23,32,51,0.2)]"></div>
