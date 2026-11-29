@@ -16,6 +16,7 @@ import org.springframework.web.servlet.support.RequestContextUtils;
 import com.bizgent.service.UserSession;
 import com.bizgent.domain.Member;
 import com.bizgent.domain.Plan;
+import com.bizgent.service.ChannelService;
 import com.bizgent.service.CodeService;
 import com.bizgent.service.MemberService;
 import com.bizgent.service.NotificationService;
@@ -37,6 +38,7 @@ public class GlobalModelAdvice {
     private final MemberService memberService;
     private final StoreService storeService;
     private final CodeService codes;
+    private final ChannelService channelService;
 
     @Value("${bizgent.demo.email}")
     private String demoEmail;
@@ -63,6 +65,8 @@ public class GlobalModelAdvice {
         model.addAttribute("insightsView", session.getInsightsView());
         model.addAttribute("notifications", notificationService.findAll());
         model.addAttribute("hasDueNotification", notificationService.hasUnreadDue());
+        // 사이드바 채널 버튼의 미연결 점, 채널 연결 팝업의 처음 상태 (없으면 null)
+        model.addAttribute("instagramConnection", channelService.instagram());
         // 알림 설정 팝업의 항목 (켜짐 여부는 팝업을 열 때 API로 받는다)
         model.addAttribute("notificationSettingTypes", NotificationService.SETTING_TYPES);
     }

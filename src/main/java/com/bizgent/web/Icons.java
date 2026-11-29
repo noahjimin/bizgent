@@ -15,6 +15,8 @@ public class Icons {
             Map.entry("chart", "M4 20V10M10 20V4M16 20v-7M22 20H2"),
             Map.entry("bulb", "M9 18h6M10 22h4M12 2a7 7 0 0 0-4 12.7V17h8v-2.3A7 7 0 0 0 12 2z"),
             Map.entry("ticket", "M3 8a2 2 0 0 0 0 4v0a2 2 0 0 1 0 4v2h18v-2a2 2 0 0 1 0-4 2 2 0 0 1 0-4V6H3zM14 6v12"),
+            Map.entry("plug", "M9 2v5M15 2v5M6 7h12v4a6 6 0 0 1-12 0zM12 17v5"),
+            Map.entry("chat", "M12 4c4.97 0 9 3.13 9 7s-4.03 7-9 7c-.9 0-1.77-.1-2.6-.3L5 20l1-3.6C4.15 15.1 3 13.15 3 11c0-3.87 4.03-7 9-7z"),
             Map.entry("bell", "M6 8a6 6 0 1 1 12 0c0 7 3 9 3 9H3s3-2 3-9M10.3 21a2 2 0 0 0 3.4 0"),
             Map.entry("plus", "M12 5v14M5 12h14"),
             Map.entry("sparkle", "M12 3l1.9 5.1L19 10l-5.1 1.9L12 17l-1.9-5.1L5 10l5.1-1.9zM19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"),

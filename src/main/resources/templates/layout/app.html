@@ -57,15 +57,21 @@
     </nav>
 
     <div class="rail-foot flex flex-col items-center gap-[12px]">
-      <button type="button" aria-haspopup="menu" aria-label="알림" data-notification-menu="above" class="group relative flex size-[40px] items-center justify-center rounded-[12px] text-white/65 transition-colors duration-150 hover:bg-white hover:text-[#1b2f6b]">
-        <svg th:replace="~{fragments/common :: icon('bell', 22, 1.8)}"></svg>
-        <span th:if="${hasDueNotification}" data-notification-dot class="absolute top-[8px] right-[8px] size-[8px] rounded-full bg-[#f87171] ring-2 ring-[#1b2f6b]"></span>
-        <span role="tooltip" class="rail-tooltip">알림</span>
-      </button>
       <button type="button" aria-haspopup="menu" aria-controls="settings-menu" aria-expanded="false" aria-label="계정 메뉴" data-settings-menu="above"
               class="group relative flex size-[38px] items-center justify-center rounded-full bg-white/85 text-[14px] font-bold text-[#1b2f6b] ring-2 ring-white/25 transition-colors duration-150 hover:bg-white">
         <th:block th:text="${me.initial}">김</th:block>
         <span role="tooltip" class="rail-tooltip">계정 메뉴</span>
+      </button>
+      <!-- 채널 연결: 인스타그램이 미연결이면 앰버색 점 (알림의 빨간 점과 구분) -->
+      <button type="button" data-modal-open="channel-modal" aria-haspopup="dialog" aria-label="채널 연결" class="group relative flex size-[40px] items-center justify-center rounded-[12px] text-white/65 transition-colors duration-150 hover:bg-white hover:text-[#1b2f6b]">
+        <svg th:replace="~{fragments/common :: icon('plug', 22, 1.8)}"></svg>
+        <span th:hidden="${instagramConnection != null}" data-channel-dot class="absolute top-[8px] right-[8px] size-[8px] rounded-full bg-[#fbbf24] ring-2 ring-[#1b2f6b]"></span>
+        <span role="tooltip" class="rail-tooltip">채널 연결</span>
+      </button>
+      <button type="button" aria-haspopup="menu" aria-label="알림" data-notification-menu="above" class="group relative flex size-[40px] items-center justify-center rounded-[12px] text-white/65 transition-colors duration-150 hover:bg-white hover:text-[#1b2f6b]">
+        <svg th:replace="~{fragments/common :: icon('bell', 22, 1.8)}"></svg>
+        <span th:if="${hasDueNotification}" data-notification-dot class="absolute top-[8px] right-[8px] size-[8px] rounded-full bg-[#f87171] ring-2 ring-[#1b2f6b]"></span>
+        <span role="tooltip" class="rail-tooltip">알림</span>
       </button>
     </div>
   </aside>
@@ -82,6 +88,7 @@
   <div th:replace="~{fragments/app-parts :: notificationMenu}"></div>
   <div th:replace="~{fragments/app-parts :: accountModal}"></div>
   <div th:replace="~{fragments/app-parts :: notificationSettingsModal}"></div>
+  <div th:replace="~{fragments/channel :: channelModal}"></div>
   <!-- 계정 메뉴의 '도움말 및 피드백': 랜딩 푸터의 도움말 팝업을 그대로 쓴다 -->
   <div th:replace="~{auth/landing :: infoModal('info-help', '고객지원', '도움말', '처음 사용하신다면 이 순서대로 시작해 보세요.', ~{auth/landing :: #info-help-body})}"></div>
   <div th:replace="~{fragments/app-parts :: upgradeNotice}"></div>

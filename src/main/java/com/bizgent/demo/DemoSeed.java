@@ -29,6 +29,7 @@ import com.bizgent.domain.Product;
 import com.bizgent.domain.Sale;
 import com.bizgent.domain.Store;
 import com.bizgent.mapper.CampaignMapper;
+import com.bizgent.mapper.ChannelConnectionMapper;
 import com.bizgent.mapper.InsightMapper;
 import com.bizgent.mapper.MemberMapper;
 import com.bizgent.mapper.NotificationMapper;
@@ -59,6 +60,7 @@ public class DemoSeed implements ApplicationRunner {
     private final CampaignMapper campaignMapper;
     private final NotificationMapper notificationMapper;
     private final NotificationSettingMapper notificationSettingMapper;
+    private final ChannelConnectionMapper channelConnectionMapper;
     private final SalesMapper salesMapper;
     private final InsightMapper insightMapper;
     private final CampaignRepository campaignRepository;
@@ -70,6 +72,7 @@ public class DemoSeed implements ApplicationRunner {
 
     public DemoSeed(MemberMapper memberMapper, StoreMapper storeMapper, CampaignMapper campaignMapper,
             NotificationMapper notificationMapper, NotificationSettingMapper notificationSettingMapper,
+            ChannelConnectionMapper channelConnectionMapper,
             SalesMapper salesMapper, InsightMapper insightMapper,
             CampaignRepository campaignRepository, InsightRepository insightRepository, InsightService insightService,
             PlatformTransactionManager transactionManager, @Value("${bizgent.demo.email}") String demoEmail,
@@ -79,6 +82,7 @@ public class DemoSeed implements ApplicationRunner {
         this.campaignMapper = campaignMapper;
         this.notificationMapper = notificationMapper;
         this.notificationSettingMapper = notificationSettingMapper;
+        this.channelConnectionMapper = channelConnectionMapper;
         this.salesMapper = salesMapper;
         this.insightMapper = insightMapper;
         this.campaignRepository = campaignRepository;
@@ -146,6 +150,7 @@ public class DemoSeed implements ApplicationRunner {
             salesMapper.deleteUploadsByStore(storeId);
             storeMapper.deleteStoreImages(storeId);
             storeMapper.deleteProducts(storeId);
+            channelConnectionMapper.deleteByStore(storeId); // 초기 상태는 인스타그램 미연결
             storeMapper.deleteStore(storeId);
         }
         notificationMapper.deleteByMember(memberId);

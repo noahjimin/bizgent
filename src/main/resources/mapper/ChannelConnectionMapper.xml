@@ -1,0 +1,25 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<!DOCTYPE mapper PUBLIC "-//mybatis.org//DTD Mapper 3.0//EN" "https://mybatis.org/dtd/mybatis-3-mapper.dtd">
+<mapper namespace="com.bizgent.mapper.ChannelConnectionMapper">
+
+    <select id="findConnected" resultType="ChannelConnection">
+        SELECT CONNECTION_ID, STORE_ID, CHANNEL_CODE, ACCOUNT_NAME, CONNECT_STATUS, CONNECT_METHOD, CONNECTED_AT, DISCONNECTED_AT
+          FROM CHANNEL_CONNECTION
+         WHERE STORE_ID = #{storeId} AND CHANNEL_CODE = #{channelCode} AND CONNECT_STATUS = 'CONNECTED'
+    </select>
+
+    <insert id="insert" parameterType="ChannelConnection">
+        <selectKey keyProperty="connectionId" resultType="long" order="BEFORE">
+            SELECT SEQ_CHANNEL_CONNECTION.NEXTVAL FROM DUAL
+        </selectKey>
+        INSERT INTO CHANNEL_CONNECTION (CONNECTION_ID, STORE_ID, CHANNEL_CODE, ACCOUNT_NAME, CONNECT_STATUS, CONNECT_METHOD, CONNECTED_AT)
+        VALUES (#{connectionId}, #{storeId}, #{channelCode}, #{accountName}, 'CONNECTED', #{connectMethod}, #{connectedAt})
+    </insert>
+
+    <update id="disconnect">
+        UPDATE CHANNEL_CONNECTION SET CONNECT_STATUS = 'DISCONNECTED', DISCONNECTED_AT = SYSDATE
+         WHERE STORE_ID = #{storeId} AND CHANNEL_CODE = #{channelCode} AND CONNECT_STATUS = 'CONNECTED'
+    </update>
+
+    <delete id="deleteByStore">DELETE FROM CHANNEL_CONNECTION WHERE STORE_ID = #{storeId}</delete>
+</mapper>
