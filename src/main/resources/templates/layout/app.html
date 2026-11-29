@@ -9,7 +9,7 @@
 <!-- 진한 블루 바탕 위에 왼쪽 메뉴(레일), 본문은 떠 있는 흰 카드. 스크롤은 카드 안에서만.
      레일: 기본은 펼침(아이콘+이름). 위쪽 버튼(data-rail-toggle)으로 접으면 버튼만 남는다 → html[data-rail="closed"] (app.css .rail) -->
 <script>try { if (localStorage.getItem("bg-rail") === "closed") document.documentElement.dataset.rail = "closed"; } catch (e) {}</script>
-<div class="h-dvh overflow-hidden bg-[#2f5fd0]">
+<div class="h-dvh overflow-hidden bg-[#1b2f6b]">
   <aside class="rail pd-scope fixed inset-y-0 left-0 z-20 flex flex-col items-center pt-[18px] pb-[18px]">
     <div class="rail-head">
       <a th:href="@{/}" aria-label="BizGent 홈" class="group relative">
@@ -18,7 +18,7 @@
         <span role="tooltip" class="rail-tooltip">BizGent</span>
       </a>
       <button type="button" data-rail-toggle aria-expanded="true" aria-label="메뉴 접기"
-              class="rail-toggle group relative flex size-[32px] items-center justify-center rounded-[10px] text-white/70 transition-colors duration-150 hover:bg-white/10 hover:text-white/90 focus-visible:ring-2 focus-visible:ring-white outline-none">
+              class="rail-toggle group relative flex size-[32px] items-center justify-center rounded-[10px] text-white/70 transition-colors duration-150 hover:bg-white hover:text-[#1b2f6b] focus-visible:ring-2 focus-visible:ring-white outline-none">
         <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="4" width="18" height="16" rx="3"/><path d="M9 4v16"/><path d="m14 10 2 2-2 2"/></svg>
         <span role="tooltip" class="rail-tooltip">메뉴 접기</span>
       </button>
@@ -26,7 +26,7 @@
 
     <button type="button" data-new-campaign aria-label="새로운 캠페인 생성"
             class="rail-new group relative mt-[20px] flex flex-col items-center gap-[5px] outline-none">
-      <span class="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-white/90 text-[#2f5fd0] shadow-[0_6px_14px_rgba(15,23,42,0.18)] transition duration-150 group-hover:-translate-y-[1px] group-hover:bg-white group-focus-visible:ring-2 group-focus-visible:ring-white group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[#2f5fd0]">
+      <span class="flex size-[44px] shrink-0 items-center justify-center rounded-full bg-white/90 text-[#1b2f6b] shadow-[0_6px_14px_rgba(15,23,42,0.18)] transition duration-150 group-hover:-translate-y-[1px] group-hover:bg-white group-focus-visible:ring-2 group-focus-visible:ring-white group-focus-visible:ring-offset-2 group-focus-visible:ring-offset-[#1b2f6b]">
         <svg th:replace="~{fragments/common :: icon('plus', 22, 2.2)}"></svg>
       </span>
       <span class="rail-label text-[12px] font-semibold whitespace-nowrap text-white/90">만들기</span>
@@ -46,24 +46,24 @@
          th:href="@{${item[1]}}" th:aria-label="${item[2]}" th:attr="aria-current=${isActive ? 'page' : null}"
          class="rail-item group relative flex w-[68px] flex-col items-center gap-[4px] py-[4px] outline-none">
         <span class="flex size-[40px] shrink-0 items-center justify-center rounded-[12px] transition-colors duration-150 group-focus-visible:ring-2 group-focus-visible:ring-white"
-              th:classappend="${isActive ? 'bg-white/90 text-[#2f5fd0] shadow-[0_2px_6px_rgba(15,23,42,0.15)]' : 'text-white/65 group-hover:bg-white/10 group-hover:text-white/90'}">
+              th:classappend="${isActive ? 'bg-white/90 text-[#1b2f6b] shadow-[0_2px_6px_rgba(15,23,42,0.15)]' : 'text-white/65 group-hover:bg-white group-hover:text-[#1b2f6b]'}">
           <svg th:replace="~{fragments/common :: icon(${item[4]}, 22, 1.8)}"></svg>
         </span>
         <span class="rail-label text-[12px] whitespace-nowrap"
-              th:classappend="${isActive ? 'font-semibold text-white/90' : 'font-medium text-white/65 group-hover:text-white/90'}"
+              th:classappend="${isActive ? 'font-semibold text-white/90' : 'font-medium text-white/65 group-hover:text-white'}"
               th:text="${item[3]}">홈</span>
         <span role="tooltip" class="rail-tooltip" th:text="${item[2]}">홈</span>
       </a>
     </nav>
 
     <div class="rail-foot flex flex-col items-center gap-[12px]">
-      <button type="button" aria-haspopup="menu" aria-label="알림" data-notification-menu="above" class="group relative flex size-[40px] items-center justify-center rounded-[12px] text-white/65 transition-colors duration-150 hover:bg-white/10 hover:text-white/90">
+      <button type="button" aria-haspopup="menu" aria-label="알림" data-notification-menu="above" class="group relative flex size-[40px] items-center justify-center rounded-[12px] text-white/65 transition-colors duration-150 hover:bg-white hover:text-[#1b2f6b]">
         <svg th:replace="~{fragments/common :: icon('bell', 22, 1.8)}"></svg>
-        <span th:if="${hasDueNotification}" data-notification-dot class="absolute top-[8px] right-[8px] size-[8px] rounded-full bg-[#f87171] ring-2 ring-[#2f5fd0]"></span>
+        <span th:if="${hasDueNotification}" data-notification-dot class="absolute top-[8px] right-[8px] size-[8px] rounded-full bg-[#f87171] ring-2 ring-[#1b2f6b]"></span>
         <span role="tooltip" class="rail-tooltip">알림</span>
       </button>
       <button type="button" aria-haspopup="menu" aria-controls="settings-menu" aria-expanded="false" aria-label="계정 메뉴" data-settings-menu="above"
-              class="group relative flex size-[38px] items-center justify-center rounded-full bg-white/85 text-[14px] font-bold text-[#2f5fd0] ring-2 ring-white/25 transition-colors duration-150 hover:bg-[#dbeafe]">
+              class="group relative flex size-[38px] items-center justify-center rounded-full bg-white/85 text-[14px] font-bold text-[#1b2f6b] ring-2 ring-white/25 transition-colors duration-150 hover:bg-white">
         <th:block th:text="${me.initial}">김</th:block>
         <span role="tooltip" class="rail-tooltip">계정 메뉴</span>
       </button>
