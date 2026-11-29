@@ -217,7 +217,8 @@ html {
   display: flex; width: max-content; max-width: none; margin: 40px 0 0;
   padding-inline: max(40px, calc((100vw - 1180px) / 2 + 40px));
 }
-[data-flow][data-on] [data-flow-track] > * { flex: none; width: 520px; }
+/* 카드 폭: 520px의 약 1.35배. 화면이 낮거나 좁으면 높이·너비에 맞춰 줄인다 */
+[data-flow][data-on] [data-flow-track] > * { flex: none; width: min(700px, 80vw, calc((100svh - 220px) * 1.4)); }
 
 [data-rise] { transition: opacity 600ms ease-out, transform 600ms ease-out; }
 [data-rise][data-hide] { opacity: 0; transform: translateY(32px); }
