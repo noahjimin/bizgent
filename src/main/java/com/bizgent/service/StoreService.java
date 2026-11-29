@@ -44,6 +44,23 @@ public class StoreService {
         return data.store();
     }
 
+    /** 캠페인을 만들기 전에 채워야 하는 매장 정보. anchor는 매장 정보 관리 화면의 해당 칸 id */
+    public record RequiredItem(String label, String anchor) {
+    }
+
+    /**
+     * 빠진 필수 정보 (없으면 빈 목록): 매장 소개·주요 고객·톤앤매너·판매 중인 메뉴 1개 이상.
+     * 매장명·업종·주소는 가입 때 받고, 브랜드 색·매장 연락처·이미지는 선택이다.
+     */
+    public static List<RequiredItem> missingRequired(Store store) {
+        List<RequiredItem> missing = new ArrayList<>();
+        if (isBlank(store.getDescription())) missing.add(new RequiredItem("매장 소개", "store-description"));
+        if (isBlank(store.getTargetCustomer())) missing.add(new RequiredItem("주요 고객", "section-targetCustomer"));
+        if (isBlank(store.getToneManner())) missing.add(new RequiredItem("톤앤매너", "section-toneManner"));
+        if (store.getProducts().isEmpty()) missing.add(new RequiredItem("메뉴 1개 이상", "store-menus"));
+        return missing;
+    }
+
     /** 매장 정보와 상품 목록 저장. 목록에서 빠진 상품은 지우지 않고 판매 중지(STOPPED)로 바꾼다. */
     @Transactional
     public void save(StoreForm form) {
@@ -54,6 +71,7 @@ public class StoreService {
             store.setCategory(category(category, form.getCategoryEtc()));
         }
         store.setPhone(cut(blankToNull(form.getPhone()), 13));
+        store.setDescription(cut(blankToNull(form.getDescription()), 300));
         String color = form.getBrandColor() == null ? "" : form.getBrandColor().trim();
         store.setBrandColor(color.matches("#[0-9a-fA-F]{6}") ? color.toLowerCase() : null);
         store.setTargetCustomer(cut(blankToNull(form.getTargetCustomer()), 500));

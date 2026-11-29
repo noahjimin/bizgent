@@ -31,6 +31,9 @@ public class WizardService {
 
     /** 3-1단계에서 고를 수 있는 게시 채널 (CHANNEL 코드 테이블) */
     public static final List<String> CHANNELS = List.of("인스타그램", "기타", "카카오톡 채널", "블로그", "당근마켓");
+    /** Pro 2단계 '다시 분석하기': 캠페인 1개당 최대 횟수 (AI_PLAN의 REANALYZE 행 수로 센다) */
+    public static final int REANALYZE_LIMIT = 2;
+    public static final String REANALYZE_LIMIT_MESSAGE = "이 캠페인은 다시 분석을 " + REANALYZE_LIMIT + "회까지 할 수 있어요";
 
     private final UserSession session;
     private final RequestData data;
@@ -293,6 +296,19 @@ public class WizardService {
     public void touch(Campaign draft) {
         draft.setUpdatedAt(LocalDateTime.now());
         repository.save(draft);
+    }
+
+    /** 이 캠페인에 남은 재분석 횟수 (0 이상) */
+    public int reanalyzeRemaining(Campaign draft) {
+        return draft.getCampaignId() == null ? REANALYZE_LIMIT
+                : Math.max(0, REANALYZE_LIMIT - repository.countReanalyzed(draft.getCampaignId()));
+    }
+
+    /** 재분석 전에 횟수를 검사한다. 다 썼으면 ForbiddenException (403) */
+    public void checkReanalyze(Campaign draft) {
+        if (reanalyzeRemaining(draft) <= 0) {
+            throw new ForbiddenException(REANALYZE_LIMIT_MESSAGE);
+        }
     }
 
     /** 보던 단계(CURRENT_STEP)·확정 단계(LOCKED_STEP)만 저장한다. */

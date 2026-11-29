@@ -65,6 +65,8 @@ public interface CampaignMapper {
 
     void deletePlans(Long campaignId);
 
+    int countReanalyzedPlans(Long campaignId);
+
     void confirmLatestPlan(Long campaignId);
 
     void deleteImageSetting(Long campaignId);

@@ -418,6 +418,11 @@
     if (!btn) return;
     e.preventDefault();
     const form = document.getElementById("new-campaign-form");
+    // 매장 필수 정보가 빠졌으면 제출하지 않고 안내 팝업 (서버 POST /campaigns/new도 같은 검사)
+    if (form.dataset.storeMissing && document.getElementById("store-required-modal")) {
+      BG.openModal("store-required-modal");
+      return;
+    }
     form.goal.value = btn.dataset.goal || "";
     form.productId.value = btn.dataset.productId || "";
     form.channels.value = btn.dataset.channels || "";

@@ -25,7 +25,7 @@
 
     <update id="updateStore" parameterType="Store">
         UPDATE STORE
-           SET STORE_NAME = #{storeName}, CATEGORY = #{category}, PHONE = #{phone}, BRAND_COLOR = #{brandColor},
+           SET STORE_NAME = #{storeName}, CATEGORY = #{category}, DESCRIPTION = #{description}, PHONE = #{phone}, BRAND_COLOR = #{brandColor},
                TARGET_CUSTOMER = #{targetCustomer}, TARGET_DESCRIPTION = #{targetDescription},
                TONE_MANNER = #{toneManner}, TONE_DESCRIPTION = #{toneDescription}, HERO_IMAGE_URL = #{heroImageUrl},
                UPDATED_AT = SYSDATE

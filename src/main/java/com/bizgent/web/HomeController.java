@@ -2,6 +2,7 @@ package com.bizgent.web;
 
 import java.util.Arrays;
 import java.util.Comparator;
+import java.util.LinkedHashMap;
 import java.util.List;
 import java.util.Map;
 
@@ -25,6 +26,9 @@ import com.bizgent.service.InsightService;
 import com.bizgent.service.MemberService;
 import com.bizgent.service.SalesAnalysisService;
 import com.bizgent.service.StoreService;
+import com.bizgent.service.ai.OpenAiClient;
+import com.bizgent.service.ai.OpenAiException;
+import com.bizgent.service.ai.OpenAiProperties;
 
 import lombok.RequiredArgsConstructor;
 
@@ -40,6 +44,8 @@ public class HomeController {
     private final InsightService insightService;
     private final DemoSeed demoSeed;
     private final SalesAnalysisService salesAnalysisService;
+    private final OpenAiProperties aiProps;
+    private final OpenAiClient openAiClient;
 
     @GetMapping("/")
     public String home(Model model) {
@@ -61,6 +67,11 @@ public class HomeController {
             @RequestParam(required = false) Long productId, @RequestParam(required = false) String channels,
             @RequestParam(required = false) String source,
             @RequestHeader(value = "Referer", required = false) String referer, RedirectAttributes redirect) {
+        // 매장 필수 정보가 빠졌으면 캠페인을 만들지 않고(이용 횟수 차감 없음) 안내 팝업과 함께 돌려보낸다
+        if (!StoreService.missingRequired(storeService.get()).isEmpty()) {
+            redirect.addFlashAttribute("storeRequired", true);
+            return "redirect:" + backPath(referer);
+        }
         List<String> channelList = channels == null || channels.isBlank() ? List.of()
                 : Arrays.stream(channels.split(",")).map(String::trim).toList();
         Campaign campaign = campaignService.start(new CampaignPrefill(goal, productId, channelList, source));
@@ -135,6 +146,37 @@ public class HomeController {
         demoSeed.reset();
         memberService.logout();
         return "redirect:/landing";
+    }
+
+    /**
+     * OpenAI 연결 확인 (시연 계정 전용, /dev/*는 LoginCheckInterceptor가 그 밖에는 403).
+     * 키 값은 보여 주지 않고 있는지만 알려 준다. 꺼져 있거나 키가 없으면 호출하지 않는다.
+     */
+    @GetMapping("/dev/ai-check")
+    @ResponseBody
+    public Map<String, Object> devAiCheck() {
+        String model = aiProps.getOpenai().getModels().getPlan();
+        Map<String, Object> result = new LinkedHashMap<>();
+        result.put("enabled", aiProps.isEnabled());
+        result.put("apiKeyPresent", aiProps.hasApiKey());
+        result.put("model", model);
+        if (!aiProps.isEnabled() || !aiProps.hasApiKey()) {
+            result.put("called", false);
+            result.put("reason", !aiProps.isEnabled() ? "bizgent.ai.enabled=false" : "bizgent.ai.openai.api-key가 비어 있어요");
+            return result;
+        }
+        long start = System.nanoTime();
+        try {
+            result.put("answer", openAiClient.callText("ai-check", model, null, "연결 확인용입니다. '연결됨'이라고만 답하세요."));
+            result.put("ok", true);
+        } catch (OpenAiException e) {
+            result.put("ok", false);
+            result.put("status", e.getStatus());
+            result.put("error", e.getMessage());
+        }
+        result.put("called", true);
+        result.put("elapsedMs", (System.nanoTime() - start) / 1_000_000);
+        return result;
     }
 
     /** 같은 사이트의 이전 화면 경로 (없으면 홈) */

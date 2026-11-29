@@ -49,6 +49,13 @@
   </aside>
   <div class="min-w-0 flex-1 max-lg:pl-[64px]">
   <div class="relative mx-auto flex max-w-[1200px] flex-col gap-[72px] px-[40px] pt-[24px] pb-[72px] max-lg:px-[24px]">
+    <!-- 매장 필수 정보가 빠진 경우에만 -->
+    <div th:if="${!storeMissing.isEmpty()}" role="status" data-store-banner
+         class="relative z-10 -mb-[48px] flex flex-wrap items-center justify-between gap-[12px] rounded-[16px] border border-[#bfd3f5] bg-white/90 px-[18px] py-[14px] shadow-[0_4px_14px_rgba(37,99,235,0.08)]">
+      <p class="text-[15px] font-semibold text-[#172033]">매장 정보를 채우면 AI가 우리 가게에 맞는 캠페인을 만들어요</p>
+      <a th:href="@{/store(focus=${storeMissing[0].anchor})}"
+         class="flex h-[38px] shrink-0 items-center rounded-[12px] bg-[#2563eb] px-[16px] text-[14px] font-bold text-white hover:bg-[#1d4ed8]">지금 채우기</a>
+    </div>
     <section class="relative flex flex-col items-center pt-[28px]" aria-label="새 캠페인 만들기">
       <!-- 장식: 연한 동심원·점 격자(정적) + 흐린 원과 작은 도형(천천히 떠다님). 화면 읽기 프로그램에는 숨긴다 -->
       <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 -top-[24px] h-[400px] overflow-hidden">

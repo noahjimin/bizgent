@@ -57,6 +57,7 @@ public class GlobalModelAdvice {
         }
         model.addAttribute("me", me);
         model.addAttribute("store", storeService.get());
+        model.addAttribute("storeMissing", StoreService.missingRequired(storeService.get()));
         // 개발 바로가기는 시연 계정에서만 보인다.
         model.addAttribute("isDemo", memberService.isDemo());
         model.addAttribute("insightsView", session.getInsightsView());

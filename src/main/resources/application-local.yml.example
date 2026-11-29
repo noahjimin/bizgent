@@ -11,3 +11,14 @@ bizgent:
     enabled: false
     openai:
       api-key: OPENAI_API_키
+      # 아래는 필요할 때만 덮어쓴다 (기본값은 application.yml)
+      # base-url: https://api.openai.com/v1
+      # reasoning-effort: low
+      # text-timeout: 60s
+      # image-timeout: 120s
+      # models:
+      #   plan: 모델_이름
+      #   drafts: 모델_이름
+      #   copy-alternatives: 모델_이름
+      #   insights: 모델_이름
+      #   store-image: 이미지_모델_이름

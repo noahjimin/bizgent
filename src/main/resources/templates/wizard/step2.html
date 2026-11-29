@@ -78,13 +78,20 @@
             </div>
             <button th:if="${me.free}" type="button" data-upgrade-feature-name="AI 기획 재분석"
                     class="f-bold rounded-full bg-[#ddf8f3] px-[11px] py-[6px] text-[14px] whitespace-nowrap text-[#0f766e]">구독 전용</button>
+            <!-- Pro: 캠페인 1개당 다시 분석 횟수 (WizardService.REANALYZE_LIMIT) -->
+            <span th:unless="${me.free}" data-reanalyze-left
+                  class="f-bold rounded-full px-[11px] py-[6px] text-[14px] whitespace-nowrap"
+                  th:classappend="${reanalyzeRemaining > 0 ? 'bg-[#eaf2ff] text-[#2563eb]' : 'bg-[#f2f4f7] text-[#667085]'}"
+                  th:text="|남은 횟수 ${reanalyzeRemaining}/${reanalyzeLimit}|">남은 횟수 2/2</span>
           </div>
           <p class="f-regular w-full text-[15px] leading-[1.6] text-[#667085]">원하는 방향을 적으면 AI가 그에 맞게 다시 분석해드려요.</p>
-          <div th:unless="${me.free}" class="flex w-full gap-[8px]">
-            <input data-feedback placeholder="예: 직장인 점심 시간대 방문을 늘리고 싶어요" aria-label="원하는 방향 입력"
+          <p th:if="${!me.free and reanalyzeRemaining <= 0}" class="f-semibold text-[14px] text-[#667085]"
+             th:text="|이 캠페인은 다시 분석을 ${reanalyzeLimit}회까지 할 수 있어요. 남은 횟수를 모두 사용했어요.|"></p>
+          <div th:unless="${me.free}" class="flex w-full gap-[8px]" th:attr="data-remaining=${reanalyzeRemaining}">
+            <input data-feedback placeholder="예: 직장인 점심 시간대 방문을 늘리고 싶어요" aria-label="원하는 방향 입력" th:disabled="${reanalyzeRemaining <= 0}"
                    class="f-regular h-[46px] min-w-0 flex-1 rounded-[12px] border border-[#d0d7e2] bg-white px-[14px] text-[15px] text-[#172033] outline-none placeholder:text-[#667085] focus:border-[#2563eb]">
             <button type="button" data-reanalyze disabled
-                    class="f-semibold h-[46px] shrink-0 rounded-full bg-[#2563eb] px-[18px] text-[15px] text-white hover:bg-[#1d4ed8] disabled:opacity-40">다시 분석하기</button>
+                    class="f-semibold h-[46px] shrink-0 rounded-full bg-[#2563eb] px-[18px] text-[15px] text-white hover:bg-[#1d4ed8] disabled:cursor-not-allowed disabled:bg-[#98a2b3] disabled:opacity-60">다시 분석하기</button>
           </div>
         </section>
 
@@ -308,12 +315,21 @@
   const feedback = form.querySelector("[data-feedback]");
   if (feedback) {
     const btn = form.querySelector("[data-reanalyze]");
-    feedback.addEventListener("input", () => (btn.disabled = !feedback.value.trim()));
+    const remaining = Number(btn.closest("[data-remaining]").dataset.remaining);
+    feedback.addEventListener("input", () => (btn.disabled = remaining <= 0 || !feedback.value.trim()));
     const run = async () => {
-      if (!feedback.value.trim()) return;
+      if (remaining <= 0 || !feedback.value.trim()) return;
       form.querySelector("[data-plan-loading]").hidden = false;
       form.querySelectorAll("section").forEach((s) => (s.hidden = true));
-      await Promise.all([BG.postJson("/api/wizard/plan/reanalyze", { feedback: feedback.value.trim() }), new Promise((r) => setTimeout(r, 1500))]);
+      try {
+        await Promise.all([BG.postJson("/api/wizard/plan/reanalyze", { feedback: feedback.value.trim() }), new Promise((r) => setTimeout(r, 1500))]);
+      } catch (e) {
+        // 횟수 초과(403) 등: 기획 화면을 되돌리고 안내한다
+        form.querySelector("[data-plan-loading]").hidden = true;
+        form.querySelectorAll("section").forEach((s) => (s.hidden = false));
+        BG.toast(e.message || "다시 분석하지 못했어요. 다시 시도해 주세요");
+        return;
+      }
       BG.allowLeave?.();
       location.reload();
     };

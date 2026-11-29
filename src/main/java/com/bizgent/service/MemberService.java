@@ -106,9 +106,12 @@ public class MemberService {
         return consumeStartPath();
     }
 
-    /** 회원과 매장(회원당 1개)을 함께 만든다. 약관 동의·주소 검사는 컨트롤러가 먼저 확인한다. */
+    /**
+     * 회원과 매장(회원당 1개)을 함께 만든다. 약관 동의·주소 검사는 컨트롤러가 먼저 확인한다.
+     * 자동 로그인하지 않는다(로그인 화면으로 보냄). 랜딩에서 받은 intent는 세션에 남겨 두었다가 로그인할 때 쓴다.
+     */
     @Transactional
-    public String signup(String memberName, String email, String password, String storeName, String category,
+    public void signup(String memberName, String email, String password, String storeName, String category,
             String phone, String addressBase, String addressDetail) {
         Member member = new Member();
         member.setMemberName(memberName.trim());
@@ -122,11 +125,9 @@ public class MemberService {
         store.setStoreName(storeName.trim());
         store.setCategory(category);
         store.setAddress(fullAddress(addressBase, addressDetail));
+        // 가입 연락처를 매장 연락처 초기값으로도 넣는다 (이후에는 회원·매장 연락처를 따로 고친다)
+        store.setPhone(member.getPhone());
         storeMapper.insertStore(member.getMemberId(), store);
-
-        session.setMemberId(member.getMemberId());
-        data.clear();
-        return consumeStartPath();
     }
 
     public void logout() {

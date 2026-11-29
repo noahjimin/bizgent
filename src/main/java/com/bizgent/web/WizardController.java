@@ -5,6 +5,8 @@ import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
 
+import org.springframework.http.HttpStatus;
+import org.springframework.http.ResponseEntity;
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
 import org.springframework.web.bind.annotation.GetMapping;
@@ -72,6 +74,10 @@ public class WizardController {
         model.addAttribute("step", step);
         model.addAttribute("stepIndex", Campaign.STEPS.indexOf(step));
         model.addAttribute("menuNames", wizardService.menuNames(draft));
+        if ("2".equals(step)) {
+            model.addAttribute("reanalyzeRemaining", wizardService.reanalyzeRemaining(draft));
+            model.addAttribute("reanalyzeLimit", WizardService.REANALYZE_LIMIT);
+        }
         if ("3-2".equals(step)) {
             model.addAttribute("imageSetting", wizardService.imageDefaults(draft));
             // 주인공 상품 후보: 1단계에서 고른 대상 메뉴만
@@ -294,15 +300,21 @@ public class WizardController {
     /** 구독 사용자: 원하는 방향을 적고 다시 분석 */
     @PostMapping("/api/wizard/plan/reanalyze")
     @ResponseBody
-    public AiPlan reanalyzePlan(@RequestBody ReanalyzeRequest request) {
+    public ResponseEntity<?> reanalyzePlan(@RequestBody ReanalyzeRequest request) {
         Campaign draft = requireDraft("2");
-        if (memberService.current().isFree()) {
-            throw new ForbiddenException("Pro 플랜에서 사용할 수 있어요");
+        // 403은 화면이 안내 문구를 보여 줄 수 있게 {message}로 돌려준다
+        try {
+            if (memberService.current().isFree()) {
+                throw new ForbiddenException("Pro 플랜에서 사용할 수 있어요");
+            }
+            wizardService.checkReanalyze(draft);
+        } catch (ForbiddenException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
         }
         draft.setPlan(aiService.reanalyzePlan(storeService.get(), draft, request.feedback()));
         draft.getPlan().setSource("REANALYZE");
         wizardService.touch(draft);
-        return draft.getPlan();
+        return ResponseEntity.ok(draft.getPlan());
     }
 
     /** 사장님이 고친 기획을 확정 */

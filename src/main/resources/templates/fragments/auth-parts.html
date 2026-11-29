@@ -23,6 +23,9 @@
       <h2 id="login-title" class="text-[34px] leading-[36px] font-extrabold text-[#0f172a]">로그인</h2>
       <p class="mt-[8px] text-[18px] leading-[22px] font-medium text-[#64748b]">BizGent와 함께 매장 마케팅을 시작하세요</p>
     </div>
+    <!-- 회원가입 직후 (AuthController가 플래시로 signupDone과 email을 넘긴다) -->
+    <p th:if="${signupDone}" role="status" data-signup-done
+       class="-mt-[8px] rounded-[12px] bg-[#ecfdf5] px-[16px] py-[12px] text-center text-[16px] font-semibold text-[#047857]">회원가입이 완료됐어요. 로그인해 주세요.</p>
     <div class="flex flex-col gap-[16px]">
       <label th:replace="~{fragments/auth-parts :: authField('이메일', 'email', 'email', ${email}, '이메일을 입력하세요', false, ${errors?.get('email')})}"></label>
       <label th:replace="~{fragments/auth-parts :: authField('비밀번호', 'password', 'password', '', '비밀번호를 입력하세요', false, ${errors?.get('password')})}"></label>

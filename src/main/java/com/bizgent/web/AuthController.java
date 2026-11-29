@@ -102,7 +102,7 @@ public class AuthController {
             @RequestParam(defaultValue = "") String storeName, @RequestParam(defaultValue = "") String category,
             @RequestParam(defaultValue = "") String phone, @RequestParam(defaultValue = "false") boolean agreeTerms,
             @RequestParam(defaultValue = "") String categoryEtc, @RequestParam(defaultValue = "") String addressBase,
-            @RequestParam(defaultValue = "") String addressDetail, Model model) {
+            @RequestParam(defaultValue = "") String addressDetail, Model model, RedirectAttributes redirect) {
         Map<String, String> errors = new LinkedHashMap<>();
         int nameLength = memberName.trim().length();
         if (nameLength == 0) errors.put("memberName", "이름을 입력해주세요");
@@ -136,8 +136,12 @@ public class AuthController {
             model.addAttribute("addressDetail", addressDetail);
             return "auth/signup";
         }
-        return "redirect:" + memberService.signup(memberName, email, password, storeName,
+        memberService.signup(memberName, email, password, storeName,
                 StoreService.category(category, categoryEtc), phone, addressBase, addressDetail);
+        // 자동 로그인하지 않고 로그인 화면으로. 이메일은 미리 채우고 비밀번호는 비운다.
+        redirect.addFlashAttribute("signupDone", true);
+        redirect.addFlashAttribute("email", email.trim());
+        return "redirect:/login";
     }
 
     @PostMapping("/logout")

@@ -18,6 +18,8 @@ public class StoreForm {
     /** 업종이 '기타'일 때 직접 입력한 업종 */
     private String categoryEtc = "";
     private String phone = "";
+    /** 매장 소개 (STORE.DESCRIPTION, 300자) */
+    private String description = "";
     private String targetCustomer = "";
     private String toneManner = "";
     private String targetDescription = "";

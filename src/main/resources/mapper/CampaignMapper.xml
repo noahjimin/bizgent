@@ -136,6 +136,11 @@
 
     <delete id="deletePlans">DELETE FROM AI_PLAN WHERE CAMPAIGN_ID = #{campaignId}</delete>
 
+    <!-- 2단계 재분석 횟수: 사장님이 고쳐 저장한 USER_EDIT 버전은 세지 않는다 -->
+    <select id="countReanalyzedPlans" resultType="int">
+        SELECT COUNT(*) FROM AI_PLAN WHERE CAMPAIGN_ID = #{campaignId} AND PLAN_SOURCE = 'REANALYZE'
+    </select>
+
     <update id="confirmLatestPlan">
         UPDATE AI_PLAN SET CONFIRMED_YN = 'Y'
          WHERE CAMPAIGN_ID = #{campaignId}

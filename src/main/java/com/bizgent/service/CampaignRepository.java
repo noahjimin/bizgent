@@ -179,6 +179,11 @@ public class CampaignRepository {
     }
 
     /** 단계 표시만 바뀌었을 때 */
+    /** 2단계 재분석(PLAN_SOURCE=REANALYZE) 횟수 */
+    public int countReanalyzed(Long campaignId) {
+        return mapper.countReanalyzedPlans(campaignId);
+    }
+
     public void saveSteps(Campaign c) {
         mapper.updateSteps(c.getCampaignId(), currentStep(c), c.getLockedStep());
     }

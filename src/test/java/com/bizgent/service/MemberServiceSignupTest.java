@@ -37,9 +37,8 @@ class MemberServiceSignupTest {
         service.rememberStartIntent("unknown"); // 알 수 없는 값은 무시
         service.rememberStartIntent(MemberService.INTENT_HERO_IMAGE);
 
-        assertEquals("/store?imageCard=open",
-                service.signup(" 홍길동 ", "gd@ex.com", "abcd1234", "길동 분식", "분식", "010-1234-5678",
-                        " 대전 대덕구 한남로 70 ", " 1층 "));
+        service.signup(" 홍길동 ", "gd@ex.com", "abcd1234", "길동 분식", "분식", "010-1234-5678",
+                " 대전 대덕구 한남로 70 ", " 1층 ");
 
         ArgumentCaptor<Member> member = ArgumentCaptor.forClass(Member.class);
         verify(members).insert(member.capture());
@@ -52,7 +51,25 @@ class MemberServiceSignupTest {
         verify(stores).insertStore(eq(7L), store.capture());
         assertEquals("길동 분식", store.getValue().getStoreName());
         assertEquals("대전 대덕구 한남로 70 1층", store.getValue().getAddress());
-        assertEquals(7L, session.getMemberId());
+        assertEquals("010-1234-5678", store.getValue().getPhone(), "가입 연락처를 매장 연락처 초기값으로");
+        // 자동 로그인하지 않고, 랜딩에서 받은 intent는 로그인할 때까지 세션에 남긴다
+        assertNull(session.getMemberId());
+        assertEquals(MemberService.INTENT_HERO_IMAGE, session.getStartIntent());
+    }
+
+    @Test
+    void 가입_후_로그인하면_세션의_intent_목적지로_간다() {
+        Member saved = new Member();
+        saved.setMemberId(9L);
+        saved.setMemberStatus("ACTIVE");
+        saved.setPassword(MemberService.PASSWORDS.encode("abcd1234"));
+        when(members.findByEmail("gd@ex.com")).thenReturn(saved);
+        service.rememberStartIntent(MemberService.INTENT_SUBSCRIBE);
+        service.signup("홍길동", "gd@ex.com", "abcd1234", "길동 분식", "분식", "", "대전 대덕구 한남로 70", "");
+
+        assertEquals("/subscription?plan=pro", service.login("gd@ex.com", "abcd1234"));
+        assertEquals(9L, session.getMemberId());
+        assertNull(session.getStartIntent(), "목적지로 간 뒤에는 intent를 지운다");
     }
 
     @Test
