@@ -44,7 +44,10 @@
       </th:block>
     </div>
   </aside>
-  <div class="min-w-0 flex-1 max-lg:pl-[64px]">
+  <div class="relative min-w-0 flex-1 max-lg:pl-[64px]">
+  <!-- 상단 은은한 색: 블루 → 라벤더가 아래로 갈수록 흰색으로 사라진다 (본문 영역만, 내 작업 패널 제외) -->
+  <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-[400px]"
+       style="background-image: linear-gradient(180deg, rgba(255,255,255,0) 35%, #fff 100%), linear-gradient(90deg, #dbeafe 0%, #e0e7ff 50%, #ede9fe 100%)"></div>
   <div class="relative mx-auto flex max-w-[1200px] flex-col gap-[72px] px-[40px] pt-[24px] pb-[72px] max-lg:px-[24px]">
     <!-- 매장 필수 정보가 빠진 경우에만 -->
     <div th:if="${!storeMissing.isEmpty()}" role="status" data-store-banner
