@@ -248,19 +248,30 @@ html {
   .home-float { animation: none; }
 }
 
-/* 왼쪽 메뉴(레일): 접힘 76px(아이콘) ↔ 펼침 220px(아이콘+이름). 상태는 html[data-rail="open"], localStorage 'bg-rail'에 기억 */
-:root { --rail-w: 76px; }
-html[data-rail="open"] { --rail-w: 220px; }
-.rail { width: var(--rail-w); transition: width 0.18s ease; }
+/* 왼쪽 메뉴(레일): 기본 펼침 196px(아이콘+이름) ↔ 접힘 44px(펼치기 버튼만).
+   상태는 html[data-rail="closed"], localStorage 'bg-rail'에 기억 */
+:root { --rail-w: 196px; }
+html[data-rail="closed"] { --rail-w: 44px; }
+.rail { width: var(--rail-w); transition: width 0.18s ease; align-items: stretch; padding-left: 12px; padding-right: 12px; }
 .rail-main { padding-left: var(--rail-w); transition: padding-left 0.18s ease; }
-.rail-head { display: flex; flex-direction: column; align-items: center; gap: 10px; }
-html[data-rail="open"] .rail { align-items: stretch; padding-left: 12px; padding-right: 12px; }
-html[data-rail="open"] .rail-head { flex-direction: row; justify-content: space-between; padding-left: 4px; }
-html[data-rail="open"] .rail-new { flex-direction: row; align-self: flex-start; gap: 10px; padding-left: 0; }
-html[data-rail="open"] .rail-new .rail-label { font-size: 14px; }
-html[data-rail="open"] .rail-nav { align-items: stretch; }
-html[data-rail="open"] .rail-item { width: 100%; flex-direction: row; gap: 10px; padding: 2px 0; }
-html[data-rail="open"] .rail-item .rail-label { font-size: 14px; }
-html[data-rail="open"] .rail-foot { flex-direction: row; justify-content: space-between; }
-html[data-rail="open"] .rail .rail-tooltip { display: none; }
-html[data-rail="open"] .rail-toggle svg { transform: rotate(180deg); }
+.rail-head { display: flex; flex-direction: row; align-items: center; justify-content: space-between; padding-left: 4px; }
+.rail-new { flex-direction: row; align-self: flex-start; gap: 10px; }
+.rail-new .rail-label { font-size: 15px; }
+.rail-nav { align-items: stretch; }
+.rail-item { width: 100%; flex-direction: row; gap: 10px; padding: 2px 0; }
+.rail-item .rail-label { font-size: 15px; }
+.rail-foot { flex-direction: row; justify-content: space-between; }
+.rail .rail-tooltip { display: none; }
+/* 접힘: 펼치기 버튼만 남기고 모두 숨긴다 */
+html[data-rail="closed"] .rail { padding-left: 6px; padding-right: 6px; }
+html[data-rail="closed"] .rail-head { justify-content: center; padding-left: 0; }
+html[data-rail="closed"] .rail-head > a,
+html[data-rail="closed"] .rail-new,
+html[data-rail="closed"] .rail-nav,
+html[data-rail="closed"] .rail-foot { display: none; }
+html[data-rail="closed"] .rail-toggle svg { transform: rotate(180deg); }
+html[data-rail="closed"] .rail-toggle .rail-tooltip { display: block; }
+
+/* 홈 '내 작업' 패널 접힘: 버튼 아래에 '내 작업'을 세로로 */
+[data-home-panel][data-collapsed] .panel-head { flex-direction: column-reverse; justify-content: flex-end; height: auto; padding-top: 16px; gap: 14px; }
+[data-home-panel][data-collapsed] .panel-title { writing-mode: vertical-rl; letter-spacing: 0.12em; font-size: 15px; cursor: pointer; }
