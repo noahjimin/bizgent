@@ -190,19 +190,23 @@ public class WizardController {
     public record ImageEditRequest(String imageUrl, String instruction) {
     }
 
-    public record ImageEditResult(String imageUrl, String description, int remaining) {
+    /** fallback: AI가 실패해 원래 이미지 그대로 (횟수 차감 안 함) */
+    public record ImageEditResult(String imageUrl, String description, int remaining, boolean fallback) {
     }
 
-    /** 구독: AI 이미지 수정 (저장은 모달의 "저장하기"에서) */
+    /** 구독: AI 이미지 수정 (저장은 모달의 "저장하기"에서). 남은 횟수 확인 → AI → 성공했을 때만 차감 */
     @PostMapping("/api/wizard/drafts/{key}/image")
     @ResponseBody
     public ResponseEntity<?> editImage(@PathVariable String key, @RequestBody ImageEditRequest body) {
         try {
             requirePro();
             Campaign draft = requireDraft("4");
-            int remaining = wizardService.reserveDraftAiUse(draft, draft.findDraft(key), DraftAiAction.IMAGE_EDIT);
-            AiService.EditedImage image = aiService.editImage(body.imageUrl(), body.instruction(), draft.getImage().getMood());
-            return ResponseEntity.ok(new ImageEditResult(image.imageUrl(), image.description(), remaining));
+            Draft target = draft.findDraft(key);
+            int left = wizardService.checkDraftAiUse(draft, target, DraftAiAction.IMAGE_EDIT);
+            AiService.EditedImage image = aiService.editImage(storeService.get(),
+                    WizardService.imageEditSource(target, body.imageUrl()), body.instruction(), draft.getImage().getMood());
+            int remaining = image.fallback() ? left : wizardService.reserveDraftAiUse(draft, target, DraftAiAction.IMAGE_EDIT);
+            return ResponseEntity.ok(new ImageEditResult(image.imageUrl(), image.description(), remaining, image.fallback()));
         } catch (ForbiddenException e) {
             return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
         }

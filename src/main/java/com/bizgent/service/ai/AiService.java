@@ -29,8 +29,8 @@ public interface AiService {
     /** 시안 수정 모달의 AI 문구 대안 (구독, F16) */
     List<String> suggestCopyAlternatives(Store store, Campaign campaign, Draft draft);
 
-    /** 시안 수정 모달의 AI 이미지 수정 (구독, F16) */
-    EditedImage editImage(String imageUrl, String instruction, String mood);
+    /** 시안 수정 모달의 AI 이미지 수정 (구독, F16). imageUrl: 고칠 원본 (/assets/… 또는 /uploads/…) */
+    EditedImage editImage(Store store, String imageUrl, String instruction, String mood);
 
     /** AI 매장 대표 이미지 3장 생성 (F02) */
     List<GeneratedImage> generateStoreImages(Store store, StoreImageRequest request);
@@ -43,10 +43,12 @@ public interface AiService {
      */
     Insights generateInsights(Store store, List<CampaignRow> candidates, int moreNeeded, List<Sale> sales);
 
-    record EditedImage(String imageUrl, String description) {
+    /** fallback: 실제 AI가 실패해 원래 이미지를 그대로 돌려준 경우 (이용 횟수를 차감하지 않는다) */
+    record EditedImage(String imageUrl, String description, boolean fallback) {
     }
 
-    record GeneratedImage(String id, String imageUrl, String alt) {
+    /** fallback: 실제 AI가 실패해 예시(Mock) 이미지로 대신한 경우 (저장·차감하지 않는다) */
+    record GeneratedImage(String id, String imageUrl, String alt, boolean fallback) {
     }
 
     /** style: 표현 방식 (실사 사진 / 일러스트) */

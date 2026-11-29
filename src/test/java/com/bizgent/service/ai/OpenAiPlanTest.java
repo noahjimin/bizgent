@@ -27,6 +27,7 @@ import com.bizgent.domain.AiPlan;
 import com.bizgent.domain.Campaign;
 import com.bizgent.domain.Product;
 import com.bizgent.domain.Store;
+import com.bizgent.service.FileStorage;
 import com.bizgent.service.InsightRepository;
 import com.bizgent.service.RequestData;
 
@@ -61,7 +62,7 @@ class OpenAiPlanTest {
         when(data.campaigns()).thenReturn(List.of());
         InsightRepository insights = mock(InsightRepository.class);
         when(insights.findAll(store, List.of())).thenReturn(List.of());
-        ai = new OpenAiService(mockAi, client, props, new PromptLoader(), new AiContextBuilder(data, insights));
+        ai = new OpenAiService(mockAi, client, props, new PromptLoader(), new AiContextBuilder(data, insights), new FileStorage("uploads"));
     }
 
     @Test

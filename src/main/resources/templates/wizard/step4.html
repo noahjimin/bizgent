@@ -381,7 +381,8 @@
           new Promise((r) => setTimeout(r, 1500)),
         ]);
         usage.imageEdits = result.remaining;
-        if (editing === request) {
+        if (result.fallback) BG.toast(result.description);
+        else if (editing === request) {
           setImage(result.imageUrl);
           instruction.value = "";
         }

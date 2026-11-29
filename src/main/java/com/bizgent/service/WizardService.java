@@ -348,6 +348,29 @@ public class WizardService {
                 .collect(Collectors.toMap(DraftRow::getDraftType, DraftAiRemaining::from));
     }
 
+    /** AI 호출 전에 남은 횟수만 확인한다(차감은 성공 뒤 reserveDraftAiUse). 없는 시안은 404, 다 썼으면 403 */
+    public int checkDraftAiUse(Campaign campaign, Draft draft, DraftAiAction action) {
+        if (draft == null || draft.getDraftId() == null) {
+            throw new NotFoundException("시안을 찾을 수 없어요");
+        }
+        DraftAiRemaining r = draftAiRemaining(campaign).get(draft.getKey());
+        int left = r == null ? 0 : action == DraftAiAction.IMAGE_EDIT ? r.getImageEdits() : r.getCopyAlternatives();
+        if (left <= 0) {
+            throw new ForbiddenException(action.limitMessage);
+        }
+        return left;
+    }
+
+    /**
+     * 이미지 수정의 원본: 화면이 보낸 주소가 이 시안의 저장된 이미지이거나, 이 모달에서 직전에 AI가 만든 파일
+     * (/uploads/draft-images/UUID.png, 아직 저장 전)일 때만 쓰고, 아니면 저장된 이미지를 쓴다.
+     */
+    public static String imageEditSource(Draft draft, String requested) {
+        boolean ok = requested != null && (requested.equals(draft.getImageUrl())
+                || requested.matches("/uploads/draft-images/[0-9a-f-]{36}\\.png"));
+        return ok ? requested : draft.getImageUrl();
+    }
+
     /** 한도를 DB에서 먼저 차감하고 커밋한다. AI 응답을 기다리는 동안 DB 잠금을 잡지 않는다. */
     @Transactional
     public int reserveDraftAiUse(Campaign campaign, Draft draft, DraftAiAction action) {

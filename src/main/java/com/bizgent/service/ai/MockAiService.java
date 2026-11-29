@@ -125,10 +125,10 @@ public class MockAiService implements AiService {
     }
 
     @Override
-    public EditedImage editImage(String imageUrl, String instruction, String mood) {
+    public EditedImage editImage(Store store, String imageUrl, String instruction, String mood) {
         String next = DRAFT_IMAGES.stream().filter(url -> !url.equals(imageUrl)).findFirst().orElse(imageUrl);
         String moodText = mood == null || mood.isBlank() ? "브랜드에 어울리는 분위기" : mood;
-        return new EditedImage(next, moodText + "를 살려 “" + instruction + "” 요청을 반영한 이미지입니다.");
+        return new EditedImage(next, moodText + "를 살려 “" + instruction + "” 요청을 반영한 이미지입니다.", false);
     }
 
     @Override
@@ -144,7 +144,7 @@ public class MockAiService implements AiService {
                         "https://images.unsplash.com/photo-" + pool.get((offset + i) % pool.size())
                                 + "?auto=format&fit=crop&w=1200&q=80",
                         store.getStoreName() + " " + request.mood() + " " + subject + " " + request.style() + " "
-                                + (i + 1)))
+                                + (i + 1), false))
                 .toList();
     }
 

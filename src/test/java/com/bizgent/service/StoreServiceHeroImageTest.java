@@ -19,6 +19,8 @@ import com.bizgent.domain.PricePlan;
 import com.bizgent.domain.Store;
 import com.bizgent.mapper.StoreMapper;
 import com.bizgent.mapper.row.StoreImageRow;
+import com.bizgent.service.ai.AiService;
+import com.bizgent.service.ai.AiService.GeneratedImage;
 import com.bizgent.service.ai.AiService.StoreImageRequest;
 import com.bizgent.service.ai.MockAiService;
 
@@ -80,6 +82,19 @@ class StoreServiceHeroImageTest {
         ArgumentCaptor<StoreImageRow> rows = ArgumentCaptor.forClass(StoreImageRow.class);
         verify(stores, times(3)).insertStoreImage(rows.capture());
         assertEquals(150, rows.getValue().getExtraRequest().length());
+    }
+
+    @Test
+    void AI가_실패해_예시_이미지로_대신하면_기록하지_않아_횟수를_차감하지_않는다() {
+        when(data.member()).thenReturn(member(Plan.FREE, 1, 0));
+        when(data.store()).thenReturn(store());
+        AiService ai = mock(AiService.class);
+        when(ai.generateStoreImages(org.mockito.ArgumentMatchers.any(), org.mockito.ArgumentMatchers.any()))
+                .thenReturn(List.of(new GeneratedImage("1", "https://images.unsplash.com/a", "예시", true)));
+        StoreService failing = new StoreService(data, stores, new FileStorage("uploads"), ai, codes);
+
+        assertEquals(1, failing.generateHeroImages(REQUEST).size());
+        verify(stores, never()).insertStoreImage(org.mockito.ArgumentMatchers.any());
     }
 
     private static Member member(Plan plan, int limit, int used) {

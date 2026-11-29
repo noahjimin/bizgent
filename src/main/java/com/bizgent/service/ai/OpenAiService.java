@@ -1,10 +1,15 @@
 package com.bizgent.service.ai;
 
+import java.io.IOException;
+import java.nio.file.Files;
+import java.nio.file.Path;
+import java.util.ArrayList;
 import java.util.List;
 import java.util.function.Supplier;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
 import org.springframework.context.annotation.Primary;
+import org.springframework.core.io.ClassPathResource;
 import org.springframework.stereotype.Service;
 
 import com.bizgent.domain.AiPlan;
@@ -12,6 +17,7 @@ import com.bizgent.domain.Campaign;
 import com.bizgent.domain.Draft;
 import com.bizgent.domain.Sale;
 import com.bizgent.domain.Store;
+import com.bizgent.service.FileStorage;
 import com.bizgent.service.SalesAnalysisService.CampaignRow;
 
 import lombok.extern.slf4j.Slf4j;
@@ -27,19 +33,24 @@ import lombok.extern.slf4j.Slf4j;
 @ConditionalOnProperty(prefix = "bizgent.ai", name = "enabled", havingValue = "true")
 public class OpenAiService implements AiService {
 
+    /** 대표 이미지 한 번 만들기 = 3장 */
+    static final int STORE_IMAGE_COUNT = 3;
+
     private final MockAiService mock;
     private final OpenAiClient client;
     private final OpenAiProperties props;
     private final PromptLoader prompts;
     private final AiContextBuilder context;
+    private final FileStorage files;
 
     public OpenAiService(MockAiService mock, OpenAiClient client, OpenAiProperties props, PromptLoader prompts,
-            AiContextBuilder context) {
+            AiContextBuilder context, FileStorage files) {
         this.mock = mock;
         this.client = client;
         this.props = props;
         this.prompts = prompts;
         this.context = context;
+        this.files = files;
         if (props.hasApiKey()) {
             log.info("AI: OpenAiService 사용 (연동하지 않은 기능은 MockAiService에 위임)");
         } else {
@@ -95,19 +106,82 @@ public class OpenAiService implements AiService {
         }, () -> mock.suggestCopyAlternatives(store, campaign, draft));
     }
 
+    /**
+     * 시안 이미지 수정: 원본 파일 + 수정 요청·분위기·매장 톤앤매너 → Images edits → uploads/draft-images/.
+     * 실패하면 Mock(다른 시안 이미지)이 아니라 원래 이미지를 그대로 돌려준다(fallback=true → 이용 횟수 차감 안 함).
+     */
     @Override
-    public EditedImage editImage(String imageUrl, String instruction, String mood) {
-        return mock.editImage(imageUrl, instruction, mood);
+    public EditedImage editImage(Store store, String imageUrl, String instruction, String mood) {
+        String request = instruction == null ? "" : instruction.trim();
+        return callOrMock("image-edit", () -> {
+            OpenAiProperties.OpenAi o = props.getOpenai();
+            byte[] edited = client.editImage("image-edit", o.getModels().getImageEdit(), readImage(imageUrl),
+                    imageUrl.substring(imageUrl.lastIndexOf('/') + 1),
+                    prompts.load("image-edit") + "\n\n" + context.imageEdit(store, request, mood), o.getImageQuality());
+            return new EditedImage(files.saveBytes(edited, "draft-images"), "“" + request + "” 요청을 반영해 이미지를 수정했어요.", false);
+        }, () -> new EditedImage(imageUrl, "이미지를 수정하지 못했어요. 이용 횟수는 차감되지 않았으니 잠시 후 다시 시도해 주세요.", true));
     }
 
+    /** 원본 이미지 바이트: /uploads/…는 업로드 폴더, /assets/…는 classpath:static. 그 밖의 주소는 읽지 않는다(외부 URL 금지). */
+    byte[] readImage(String imageUrl) {
+        if (imageUrl == null || imageUrl.contains("..") || !imageUrl.matches("/(uploads|assets)/[\\w./-]+\\.(png|jpe?g|webp)")) {
+            throw new OpenAiException(0, "고칠 수 있는 이미지 주소가 아니에요", null);
+        }
+        try {
+            if (imageUrl.startsWith("/uploads/")) {
+                Path file = files.getRoot().resolve(imageUrl.substring("/uploads/".length())).normalize();
+                if (!file.startsWith(files.getRoot())) {
+                    throw new OpenAiException(0, "고칠 수 있는 이미지 주소가 아니에요", null);
+                }
+                return Files.readAllBytes(file);
+            }
+            return new ClassPathResource("static" + imageUrl).getContentAsByteArray();
+        } catch (IOException e) {
+            throw new OpenAiException(0, "원본 이미지를 읽지 못했어요", e);
+        }
+    }
+
+    /**
+     * 매장 대표 이미지 3장: 한 번 호출(n=3)로 받아 uploads/store-images/에 저장한다.
+     * 3장이 다 오지 않거나 실패하면 이번 생성 전체를 Mock 이미지(fallback=true)로 대신한다 → StoreService가 저장·차감하지 않는다.
+     */
     @Override
     public List<GeneratedImage> generateStoreImages(Store store, StoreImageRequest request) {
-        return mock.generateStoreImages(store, request);
+        return callOrMock("store-image", () -> {
+            OpenAiProperties.OpenAi o = props.getOpenai();
+            List<byte[]> images = client.generateImages("store-image", o.getModels().getStoreImage(),
+                    prompts.load("store-image") + "\n\n" + context.storeImage(store, request), o.getImageSize(),
+                    o.getImageQuality(), STORE_IMAGE_COUNT);
+            if (images.size() < STORE_IMAGE_COUNT) {
+                throw new OpenAiException(200, "이미지가 " + images.size() + "장만 왔어요", null);
+            }
+            long now = System.currentTimeMillis();
+            String alt = store.getStoreName() + " 대표 이미지 ";
+            List<GeneratedImage> saved = new ArrayList<>();
+            for (int i = 0; i < STORE_IMAGE_COUNT; i++) {
+                saved.add(new GeneratedImage(now + "-" + i, files.saveBytes(images.get(i), "store-images"), alt + (i + 1), false));
+            }
+            return saved;
+        }, () -> mock.generateStoreImages(store, request).stream()
+                .map(i -> new GeneratedImage(i.id(), i.imageUrl(), i.alt(), true)).toList());
     }
 
+    /**
+     * AI 개선 방향: 선정·숫자·차트는 Mock(코드 계산) 결과를 그대로 쓰고, 문장(선정 이유·잘된 점/개선할 점·결론·비인기 메뉴 조언)만
+     * OpenAI가 다시 쓴다. 문장이 비거나 입력에 없는 숫자·인과 단정이 있으면 코드 문장을 그대로 둔다.
+     */
     @Override
     public Insights generateInsights(Store store, List<CampaignRow> candidates, int moreNeeded, List<Sale> sales) {
-        return mock.generateInsights(store, candidates, moreNeeded, sales);
+        Insights base = mock.generateInsights(store, candidates, moreNeeded, sales);
+        if (candidates.isEmpty()) {
+            return base; // 분석할 캠페인이 없으면 쓸 문장이 없다
+        }
+        return callOrMock("insights", () -> {
+            String input = context.insights(store, candidates, sales, base);
+            String json = client.callJson("insights", props.getOpenai().getModels().getInsights(), prompts.load("insights"),
+                    input, InsightSchema.NAME, InsightSchema.SCHEMA);
+            return InsightSchema.apply(json, base, input);
+        }, () -> base);
     }
 
     /**

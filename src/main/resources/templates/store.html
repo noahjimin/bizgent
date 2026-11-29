@@ -608,7 +608,8 @@
       ]);
       images = result;
       selected = null;
-      remainingImages--;
+      if (result.some((img) => img.fallback)) BG.toast("이미지를 만들지 못해 예시 이미지를 보여 드려요. 이번 생성은 횟수에서 빠져요");
+      else remainingImages--;
       renderImages();
       setPhase("result");
     } catch (err) {

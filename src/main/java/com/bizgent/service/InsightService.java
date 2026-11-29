@@ -17,6 +17,7 @@ import com.bizgent.domain.Store;
 import com.bizgent.mapper.SalesMapper;
 import com.bizgent.service.SalesAnalysisService.CampaignRow;
 import com.bizgent.service.ai.AiService;
+import com.bizgent.service.ai.MockAiService;
 
 import lombok.RequiredArgsConstructor;
 
@@ -39,6 +40,8 @@ public class InsightService {
     private final UserSession session;
     private final RequestData data;
     private final AiService aiService;
+    /** 시연 데이터의 지난 분석 기록(asOf 지정)은 Mock 문장으로 만든다 (초기화마다 OpenAI를 부르지 않게) */
+    private final MockAiService mockAiService;
     private final SalesAnalysisService salesAnalysisService;
     private final InsightRepository repository;
     private final SalesMapper salesMapper;
@@ -103,7 +106,8 @@ public class InsightService {
             candidates = candidates.subList(candidates.size() - EARLY_DEMO_CANDIDATES, candidates.size());
         }
         int moreNeeded = Math.max(0, COMPARE_MIN - candidates.size());
-        return new Analysis(aiService.generateInsights(store, candidates, moreNeeded, sales), candidates);
+        AiService ai = asOf != null ? mockAiService : aiService;
+        return new Analysis(ai.generateInsights(store, candidates, moreNeeded, sales), candidates);
     }
 
     /** 최근 게시한 캠페인 5개 중 게시 전 7일과 게시 후 7일 매출이 모두 있는 것 (최근 게시 순) */

@@ -82,7 +82,7 @@ class OpenAiClientTest {
                 .andRespond(withSuccess("{\"data\":[{\"b64_json\":\"" + b64 + "\"},{\"b64_json\":\"" + b64 + "\"}]}",
                         MediaType.APPLICATION_JSON));
 
-        List<byte[]> images = client.generateImages("store-image", "img-test", "카페", "1024x1024", 2);
+        List<byte[]> images = client.generateImages("store-image", "img-test", "카페", "1024x1024", "medium", 2);
 
         assertThat(images).hasSize(2);
         assertThat(new String(images.get(0), StandardCharsets.UTF_8)).isEqualTo("이미지");

@@ -4,6 +4,7 @@ import static org.assertj.core.api.Assertions.assertThat;
 import static org.mockito.ArgumentMatchers.argThat;
 import static org.mockito.ArgumentMatchers.eq;
 import static org.mockito.Mockito.mock;
+import static org.mockito.Mockito.never;
 import static org.mockito.Mockito.times;
 import static org.mockito.Mockito.verify;
 import static org.mockito.Mockito.verifyNoInteractions;
@@ -88,8 +89,8 @@ class WizardDraftAiLimitTest {
     void 이미지_수정은_시안별로_두_번까지_허용한다() throws Exception {
         when(repository.incrementImageEditCount(5L, 10L, 2)).thenAnswer(invocation -> incrementImage(a));
         when(repository.incrementImageEditCount(5L, 11L, 2)).thenAnswer(invocation -> incrementImage(b));
-        when(ai.editImage("/original.png", "더 밝게", "따뜻한"))
-                .thenReturn(new AiService.EditedImage("/edited.png", "수정 이미지"));
+        when(ai.editImage(store, "/original.png", "더 밝게", "따뜻한"))
+                .thenReturn(new AiService.EditedImage("/edited.png", "수정 이미지", false));
 
         mvc.perform(image("A")).andExpect(status().isOk())
                 .andExpect(jsonPath("$.imageUrl").value("/edited.png")).andExpect(jsonPath("$.remaining").value(1));
@@ -97,8 +98,29 @@ class WizardDraftAiLimitTest {
         mvc.perform(image("A")).andExpect(status().isForbidden())
                 .andExpect(jsonPath("$.message").value("이 시안은 이미지 수정을 2회까지 할 수 있어요"));
         mvc.perform(image("B")).andExpect(status().isOk()).andExpect(jsonPath("$.remaining").value(1));
-        verify(ai, times(3)).editImage("/original.png", "더 밝게", "따뜻한");
+        verify(ai, times(3)).editImage(store, "/original.png", "더 밝게", "따뜻한");
         assertThat(wizard.draftAiRemaining(campaign).get("A").getCopyAlternatives()).isEqualTo(1);
+    }
+
+    @Test
+    void 이미지_수정이_AI_실패로_원래_이미지면_횟수를_차감하지_않는다() throws Exception {
+        when(ai.editImage(store, "/original.png", "더 밝게", "따뜻한"))
+                .thenReturn(new AiService.EditedImage("/original.png", "이미지를 수정하지 못했어요", true));
+
+        mvc.perform(image("A")).andExpect(status().isOk()).andExpect(jsonPath("$.imageUrl").value("/original.png"))
+                .andExpect(jsonPath("$.fallback").value(true)).andExpect(jsonPath("$.remaining").value(2));
+        verify(repository, never()).incrementImageEditCount(5L, 10L, 2);
+    }
+
+    @Test
+    void 이미지_수정_원본은_이_시안의_이미지나_직전_AI_결과만_쓴다() {
+        Draft d = new Draft("A", "인스타그램", "원문", List.of(), "/assets/2d925.png");
+        String edited = "/uploads/draft-images/123e4567-e89b-12d3-a456-426614174000.png";
+        assertThat(WizardService.imageEditSource(d, "/assets/2d925.png")).isEqualTo("/assets/2d925.png");
+        assertThat(WizardService.imageEditSource(d, edited)).isEqualTo(edited);
+        assertThat(WizardService.imageEditSource(d, "/assets/d26d2.png")).isEqualTo("/assets/2d925.png");
+        assertThat(WizardService.imageEditSource(d, "/uploads/store/../../secret.png")).isEqualTo("/assets/2d925.png");
+        assertThat(WizardService.imageEditSource(d, "https://example.com/a.png")).isEqualTo("/assets/2d925.png");
     }
 
     @Test

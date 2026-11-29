@@ -1,7 +1,9 @@
 package com.bizgent.service.ai;
 
 import java.util.ArrayList;
+import java.util.LinkedHashMap;
 import java.util.List;
+import java.util.Map;
 import java.util.Objects;
 
 import org.springframework.stereotype.Component;
@@ -13,9 +15,11 @@ import com.bizgent.domain.Draft;
 import com.bizgent.domain.ImageSetting;
 import com.bizgent.domain.InsightReport;
 import com.bizgent.domain.Product;
+import com.bizgent.domain.Sale;
 import com.bizgent.domain.Store;
 import com.bizgent.service.InsightRepository;
 import com.bizgent.service.RequestData;
+import com.bizgent.service.SalesAnalysisService.CampaignRow;
 
 import lombok.RequiredArgsConstructor;
 
@@ -91,6 +95,100 @@ public class AiContextBuilder {
             s.line("기타 채널 요청 사항", campaign.getContent().getCustomChannelNote());
         }
         s.line("현재 문구", draft.getText());
+        return s.toString();
+    }
+
+    /** 매장 대표 이미지: 매장 정보 + 대표 메뉴 + 팝업 선택 옵션·추가 요청 */
+    public String storeImage(Store store, AiService.StoreImageRequest request) {
+        Section s = new Section();
+        s.title("매장 정보");
+        storeLines(s, store);
+        s.list("대표 메뉴", store.getProducts().stream().limit(5).map(Product::getProductName).toList());
+        s.title("이미지 요청");
+        s.line("표현 방식", request.style());
+        s.line("분위기", request.mood());
+        s.line("장면", request.scene());
+        Product menu = request.productId() == null ? null : store.findProduct(request.productId());
+        s.line("보여 줄 메뉴", menu == null ? null : menuLine(menu));
+        s.line("추가 요청", request.extraRequest());
+        return s.toString();
+    }
+
+    /** 시안 이미지 수정: 매장 분위기(업종·톤앤매너·브랜드 색상) + 수정 요청 */
+    public String imageEdit(Store store, String instruction, String mood) {
+        Section s = new Section();
+        s.title("매장 정보");
+        s.line("업종", store.getCategory());
+        s.line("톤앤매너", join(store.getToneManner(), store.getToneDescription()));
+        s.line("브랜드 색상", store.getBrandColor());
+        s.title("수정 요청");
+        s.line("이미지 분위기", mood);
+        s.line("요청", instruction);
+        return s.toString();
+    }
+
+    /**
+     * AI 개선 방향: 코드가 계산한 값만 보낸다 (후보 캠페인, 게시 전후 7일 대상 메뉴 매출·증가율, Good/Bad 선정, 비교 표, 메뉴 순위).
+     * 게시물 반응(예시 데이터, COLLECT_METHOD='SAMPLE')은 근거로 보내지 않는다. base: 코드가 만든 결과 (바꿀 문장 목록)
+     */
+    public String insights(Store store, List<CampaignRow> candidates, List<Sale> sales, AiService.Insights base) {
+        Section s = new Section();
+        s.title("매장 정보");
+        storeLines(s, store);
+        s.title("분석 종류");
+        s.line("종류", base.good() != null ? "Good/Bad 비교 (대상 메뉴 매출 증가율이 가장 높은 캠페인과 가장 낮은 캠페인)"
+                : "초기 분석 (비교할 캠페인이 아직 부족해 최근 캠페인 하나를 분석)");
+        s.line("매출 기간", base.salesFrom() == null ? null : base.salesFrom() + " ~ " + base.salesTo());
+
+        s.title("비교 후보 캠페인 (최근 게시 순, 증가율 = 게시 전 7일 대비 게시 후 7일 대상 메뉴 매출)");
+        for (CampaignRow r : candidates) {
+            Campaign c = r.campaign();
+            String role = base.targets().stream().filter(t -> Objects.equals(t.campaignId(), c.getCampaignId()))
+                    .map(AiService.CampaignBrief::role).findFirst().orElse("후보");
+            Draft shown = c.getDrafts().stream().filter(d -> c.getSelectedDraftKeys().contains(d.getKey()) && d.getText() != null)
+                    .findFirst().orElse(null);
+            String copy = shown == null ? "없음" : shown.getText().replaceAll("\\s+", " ").trim();
+            s.list(c.getTitle() + " (" + role + ")", List.of(
+                    "목표: " + Objects.requireNonNullElse(c.getGoal(), "-"),
+                    "대상 메뉴: " + r.menuNames(),
+                    "채널: " + r.channels(),
+                    "게시 시각: " + (c.getPublishedAt() == null ? "-" : c.getPublishedAt().toLocalDate() + " " + c.getPublishedAt().getHour() + "시"),
+                    String.format("게시 전 7일 대상 메뉴 매출: %,d원, 게시 후 7일: %,d원, 증가율: %s", r.before(), r.after(),
+                            r.change() == null ? "-" : (r.change() >= 0 ? "+" : "") + r.change() + "%"),
+                    "광고 이미지: " + (c.getContent().isImageOn() ? "사용" : "사용 안 함")
+                            + ", 해시태그: " + (shown == null || !c.getContent().isHashtagOn() ? 0 : shown.getHashtags().size()) + "개",
+                    "게시한 문구: " + (copy.length() > 150 ? copy.substring(0, 150) + "…" : copy)));
+        }
+
+        if (!base.differences().isEmpty()) {
+            s.title("Good/Bad 비교 표 (코드가 정리한 값)");
+            base.differences().forEach(d -> s.line(d.item(), "Good " + d.good() + " / Bad " + d.bad()));
+        }
+
+        s.title("메뉴별 판매량·매출 순위 (매출 기간 전체)");
+        Map<Long, long[]> byMenu = new LinkedHashMap<>();
+        for (Sale sale : sales) {
+            long[] sum = byMenu.computeIfAbsent(sale.getProductId(), k -> new long[2]);
+            sum[0] += sale.getQuantity();
+            sum[1] += sale.getAmount();
+        }
+        List<String> ranking = new ArrayList<>();
+        byMenu.entrySet().stream().sorted((a, b) -> Long.compare(b.getValue()[0], a.getValue()[0])).forEach(e -> ranking.add(
+                String.format("%d위 %s: %,d개, %,d원", ranking.size() + 1, store.productName(e.getKey()), e.getValue()[0], e.getValue()[1])));
+        s.list("순위", ranking);
+
+        s.title("바꿀 문장 (id는 그대로, 근거·숫자는 바꾸지 말 것)");
+        List<String> cards = new ArrayList<>();
+        for (AiService.Suggestion card : InsightSchema.editableCards(base)) {
+            String kind = base.strengths().contains(card) ? "잘된 점" : base.improvements().contains(card) ? "개선할 점" : "비인기 메뉴 조언";
+            cards.add(card.id() + " | " + kind + " | 근거: " + card.evidence() + " | 현재 제목: " + card.title() + " | 현재 설명: " + card.desc());
+        }
+        s.list("카드", cards);
+        if (base.good() != null && base.bad() != null) {
+            s.line("Good 선정 이유 (현재)", base.good().reason());
+            s.line("Bad 선정 이유 (현재)", base.bad().reason());
+            s.line("결론·다음 캠페인 적용점 (현재)", base.conclusion() == null ? null : base.conclusion().text());
+        }
         return s.toString();
     }
 

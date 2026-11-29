@@ -53,6 +53,19 @@ public class FileStorage {
         return "/uploads/" + folder + "/" + name;
     }
 
+    /** AI가 만든 이미지 바이트(PNG)를 저장하고 화면에서 쓸 URL(/uploads/...)을 돌려준다. */
+    public String saveBytes(byte[] bytes, String folder) {
+        String name = UUID.randomUUID() + ".png";
+        try {
+            Path dir = root.resolve(folder);
+            Files.createDirectories(dir);
+            Files.write(dir.resolve(name), bytes);
+        } catch (IOException e) {
+            throw new UncheckedIOException("파일을 저장하지 못했습니다", e);
+        }
+        return "/uploads/" + folder + "/" + name;
+    }
+
     private static String extension(String filename) {
         if (filename == null || !filename.contains(".")) {
             return "";

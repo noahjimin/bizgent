@@ -114,6 +114,7 @@ public class StoreService {
     /**
      * AI 매장 대표 이미지 3장 생성. 한 번 만들 때마다 이번 달 횟수 1회를 쓴다 (3장 = 1회).
      * 3장을 같은 생성 시각(CREATED_AT)으로 STORE_IMAGE에 남기고, 월 사용 횟수는 생성 시각 묶음 수로 센다.
+     * AI 실패로 예시 이미지가 오면(fallback) 남기지 않아 횟수도 그대로다.
      */
     @Transactional
     public List<GeneratedImage> generateHeroImages(StoreImageRequest request) {
@@ -135,6 +136,10 @@ public class StoreService {
         request = new StoreImageRequest(style, request.mood(), request.scene(), productId,
                 extra.length() > 150 ? extra.substring(0, 150) : extra);
         List<GeneratedImage> images = aiService.generateStoreImages(store, request);
+        // 실제 AI가 실패해 예시 이미지로 대신했으면 기록하지 않는다 (월 횟수 = STORE_IMAGE 묶음 수라 차감도 안 됨)
+        if (images.stream().anyMatch(GeneratedImage::fallback)) {
+            return images;
+        }
         // CREATED_AT(DATE)은 초 단위라, 같은 초에 다시 만들어도 다른 묶음으로 세도록 직전 생성 시각보다 뒤로 잡는다.
         LocalDateTime createdAt = LocalDateTime.now().truncatedTo(ChronoUnit.SECONDS);
         LocalDateTime last = storeMapper.findLatestImageTime(store.getStoreId());

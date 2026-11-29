@@ -6,13 +6,16 @@ import static org.mockito.Mockito.mock;
 import org.junit.jupiter.api.Test;
 import org.springframework.boot.test.context.runner.ApplicationContextRunner;
 
+import com.bizgent.service.FileStorage;
+
 /** bizgent.ai.enabled에 따라 어떤 AiService가 주입되는지 (DB 없이 AI 빈만 띄운다) */
 class AiServiceSelectionTest {
 
     // 실제 앱처럼 RestClient.Builder 빈 없이 띄운다
     private final ApplicationContextRunner runner = new ApplicationContextRunner()
             .withUserConfiguration(MockAiService.class, OpenAiService.class, OpenAiClient.class, PromptLoader.class)
-            .withBean(AiContextBuilder.class, () -> mock(AiContextBuilder.class)); // 매장·캠페인 조회(DB)는 빼고 띄운다
+            .withBean(AiContextBuilder.class, () -> mock(AiContextBuilder.class)) // 매장·캠페인 조회(DB)는 빼고 띄운다
+            .withBean(FileStorage.class, () -> new FileStorage("uploads"));
 
     @Test
     void 설정이_없거나_false면_MockAiService만_쓴다() {

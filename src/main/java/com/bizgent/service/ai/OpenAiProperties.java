@@ -34,6 +34,9 @@ public class OpenAiProperties {
         private String reasoningEffort = "low";
         private Duration textTimeout = Duration.ofSeconds(60);
         private Duration imageTimeout = Duration.ofSeconds(120);
+        /** 이미지 생성 크기·품질 (화면 표시에 충분한 중간 수준) */
+        private String imageSize = "1024x1024";
+        private String imageQuality = "medium";
         private final Models models = new Models();
     }
 
@@ -46,5 +49,6 @@ public class OpenAiProperties {
         private String copyAlternatives = "gpt-5.6-terra";
         private String insights = "gpt-5.6-terra";
         private String storeImage = "gpt-image-2.5-flare";
+        private String imageEdit = "gpt-image-2.5-flare";
     }
 }

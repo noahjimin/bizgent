@@ -12,10 +12,13 @@ import java.util.Map;
 
 import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.boot.context.properties.EnableConfigurationProperties;
+import org.springframework.core.io.ByteArrayResource;
 import org.springframework.http.HttpHeaders;
 import org.springframework.http.MediaType;
 import org.springframework.http.client.JdkClientHttpRequestFactory;
 import org.springframework.stereotype.Component;
+import org.springframework.util.LinkedMultiValueMap;
+import org.springframework.util.MultiValueMap;
 import org.springframework.web.client.ResourceAccessException;
 import org.springframework.web.client.RestClient;
 import org.springframework.web.client.RestClientResponseException;
@@ -26,7 +29,7 @@ import tools.jackson.databind.json.JsonMapper;
 
 /**
  * OpenAI 공통 호출 (새 라이브러리 없이 Spring RestClient).
- * - 텍스트: Responses API (POST {base-url}/responses), 이미지: Images API (POST {base-url}/images/generations)
+ * - 텍스트: Responses API (POST {base-url}/responses), 이미지: Images API (POST {base-url}/images/generations, /images/edits)
  * - 요청마다 기능·모델·소요 시간·성공/실패·토큰 수를 INFO 로그로 남긴다.
  * - 오류·타임아웃은 상태 코드와 짧은 메시지만 로그에 남기고 OpenAiException을 던진다. 키와 요청 본문은 로그에 쓰지 않는다.
  */
@@ -71,22 +74,44 @@ public class OpenAiClient {
         format.put("name", schemaName);
         format.put("schema", schema);
         format.put("strict", true);
-        return outputText(post(textClient, feature, model, "/responses", responsesBody(model, systemPrompt, userInput, format)));
+        return outputText(post(textClient, feature, model, "/responses", MediaType.APPLICATION_JSON,
+                responsesBody(model, systemPrompt, userInput, format)));
     }
 
     /** 형식 지정 없는 글 응답 (연결 확인용) */
     public String callText(String feature, String model, String systemPrompt, String userInput) {
-        return outputText(post(textClient, feature, model, "/responses", responsesBody(model, systemPrompt, userInput, null)));
+        return outputText(post(textClient, feature, model, "/responses", MediaType.APPLICATION_JSON,
+                responsesBody(model, systemPrompt, userInput, null)));
     }
 
     /** 이미지 생성: b64_json 응답을 바이트로 바꿔 돌려준다 */
-    public List<byte[]> generateImages(String feature, String model, String prompt, String size, int count) {
+    public List<byte[]> generateImages(String feature, String model, String prompt, String size, String quality, int count) {
         Map<String, Object> body = new LinkedHashMap<>();
         body.put("model", model);
         body.put("prompt", prompt);
         body.put("size", size);
+        body.put("quality", quality);
         body.put("n", count);
-        JsonNode res = post(imageClient, feature, model, "/images/generations", body);
+        return images(post(imageClient, feature, model, "/images/generations", MediaType.APPLICATION_JSON, body));
+    }
+
+    /** 이미지 편집: 원본 이미지(PNG·JPG·WEBP 바이트) + 지시문 → 수정된 이미지 1장 (multipart) */
+    public byte[] editImage(String feature, String model, byte[] image, String filename, String prompt, String quality) {
+        MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
+        body.add("model", model);
+        body.add("prompt", prompt);
+        body.add("quality", quality);
+        body.add("n", "1");
+        body.add("image", new ByteArrayResource(image) {
+            @Override
+            public String getFilename() {
+                return filename;
+            }
+        });
+        return images(post(imageClient, feature, model, "/images/edits", MediaType.MULTIPART_FORM_DATA, body)).get(0);
+    }
+
+    private static List<byte[]> images(JsonNode res) {
         List<byte[]> images = new ArrayList<>();
         for (JsonNode item : res.path("data")) {
             String b64 = item.path("b64_json").asString();
@@ -114,7 +139,7 @@ public class OpenAiClient {
         return body;
     }
 
-    private JsonNode post(RestClient client, String feature, String model, String path, Map<String, Object> body) {
+    private JsonNode post(RestClient client, String feature, String model, String path, MediaType type, Object body) {
         if (!props.hasApiKey()) {
             throw new OpenAiException(0, "OpenAI API 키가 설정되지 않았어요", null);
         }
@@ -122,7 +147,7 @@ public class OpenAiClient {
         try {
             JsonNode res = client.post().uri(path)
                     .header(HttpHeaders.AUTHORIZATION, "Bearer " + props.getOpenai().getApiKey())
-                    .contentType(MediaType.APPLICATION_JSON)
+                    .contentType(type)
                     .body(body)
                     .retrieve()
                     .body(JsonNode.class);

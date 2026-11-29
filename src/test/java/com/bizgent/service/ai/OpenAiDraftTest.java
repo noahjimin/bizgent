@@ -26,6 +26,7 @@ import com.bizgent.domain.Campaign;
 import com.bizgent.domain.Draft;
 import com.bizgent.domain.Product;
 import com.bizgent.domain.Store;
+import com.bizgent.service.FileStorage;
 import com.bizgent.service.InsightRepository;
 import com.bizgent.service.RequestData;
 
@@ -54,7 +55,7 @@ class OpenAiDraftTest {
         server = MockRestServiceServer.bindTo(builder).build();
         RestClient rest = builder.build();
         ai = new OpenAiService(fallback, new OpenAiClient(props, rest, rest), props, new PromptLoader(),
-                new AiContextBuilder(mock(RequestData.class), mock(InsightRepository.class)));
+                new AiContextBuilder(mock(RequestData.class), mock(InsightRepository.class)), new FileStorage("uploads"));
 
         Product menu = new Product();
         menu.setProductId(1L);
