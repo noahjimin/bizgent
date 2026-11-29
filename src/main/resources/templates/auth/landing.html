@@ -161,11 +161,16 @@
       {'데이터가 쌓일수록 똑똑해지는 개선 방향', {{'insights-early', '데이터가 적을 때: 초기 분석'}, {'insights-enough', '데이터가 쌓이면: Good·Bad 캠페인 비교'}}, '캠페인이 쌓이면 Good·Bad 캠페인 비교가 가능해져요.'}
     } }">
     <div class="mx-auto mt-[88px] max-w-[1600px] px-[16px] md:mt-[120px] md:px-[40px]">
+    <!-- 카드 2장 폭: 이전(1180px 틀)의 약 1.35배 -->
+    <div class="mx-auto mt-[88px] max-w-[1560px] px-[16px] md:mt-[120px] md:px-[40px]">
       <h3 class="text-center text-[20px] font-bold text-[#172033] md:text-[26px]" th:text="${g[0]}"></h3>
       <div class="mt-[28px] grid gap-[24px] md:mt-[40px] md:grid-cols-2 md:items-start">
         <th:block th:each="card, status : ${g[1]}">
           <figure th:replace="~{auth/landing :: screenCard(${card[0]}, ${status.count}, ${card[1]}, ${status.even})}"></figure>
         </th:block>
+      <div class="mt-[28px] grid gap-[24px] md:mt-[40px] md:grid-cols-2 md:items-start lg:gap-[32px]">
+        <figure th:replace="~{auth/landing :: screenCard(${g[1]}, '1', ${g[2]}, false)}"></figure>
+        <figure th:replace="~{auth/landing :: screenCard(${g[3]}, '2', ${g[4]}, true)}"></figure>
       </div>
       <p th:if="${!g[2].isEmpty()}" class="mt-[40px] text-center text-[15px] text-[#667085] md:mt-[104px] md:text-[16px]" th:text="${g[2]}"></p>
     </div>
