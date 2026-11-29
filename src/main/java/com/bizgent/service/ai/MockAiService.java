@@ -26,7 +26,7 @@ import com.bizgent.service.SalesAnalysisService.CampaignRow;
 @Service
 public class MockAiService implements AiService {
 
-    public static final List<String> DRAFT_IMAGES = List.of("/assets/2d925.png", "/assets/d26d2.png");
+    public static final List<String> DRAFT_IMAGES = Draft.SAMPLE_IMAGES;
 
     private static final Map<String, List<String>> STORE_IMAGE_POOLS = Map.of(
             "매장 외관", List.of("1616141037618-d671075fd1a1", "1785508145318-a42f8fe67eb7", "1596517447156-4408f27791ae", "1735917567827-8fabd79877a9", "1596104514460-3f3aa35a5776"),

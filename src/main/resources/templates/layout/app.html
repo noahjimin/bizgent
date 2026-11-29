@@ -6,8 +6,9 @@
 <html xmlns:th="http://www.thymeleaf.org" lang="ko" th:fragment="layout(title, active, content, scripts)">
 <head th:replace="~{fragments/common :: head(${title})}"></head>
 <body>
-<div class="min-h-screen bg-[#f8fafc]">
-  <aside class="pd-scope fixed inset-y-0 left-0 z-20 flex w-[76px] flex-col items-center bg-white pt-[20px] pb-[18px] shadow-[4px_0_20px_rgba(15,23,42,0.04)]">
+<!-- 바탕(#eef2f8) 위에 사이드바, 본문은 떠 있는 흰 카드. 스크롤은 카드 안에서만 -->
+<div class="h-dvh overflow-hidden bg-[#eef2f8]">
+  <aside class="pd-scope fixed inset-y-0 left-0 z-20 flex w-[76px] flex-col items-center pt-[20px] pb-[18px]">
     <a th:href="@{/}" aria-label="BizGent 홈" class="group relative">
       <!-- 사이드바 폭(76px)에는 가로형 로고가 최소 높이(24px)로도 들어가지 않아 앱 아이콘을 쓴다 -->
       <img th:src="@{/images/app-icon/app-icon-rounded.svg}" alt="" class="block size-[36px]">
@@ -36,7 +37,7 @@
          th:href="@{${item[1]}}" th:aria-label="${item[2]}" th:attr="aria-current=${isActive ? 'page' : null}"
          class="group relative flex w-[68px] flex-col items-center gap-[4px] py-[4px] outline-none">
         <span class="flex size-[40px] items-center justify-center rounded-[12px] transition-colors duration-150 group-focus-visible:ring-2 group-focus-visible:ring-[#2563eb]"
-              th:classappend="${isActive ? 'bg-[#eff6ff] text-[#2563eb]' : 'text-[#667085] group-hover:bg-[#f1f5f9] group-hover:text-[#172033]'}">
+              th:classappend="${isActive ? 'bg-[#eff6ff] text-[#2563eb]' : 'text-[#667085] group-hover:bg-white group-hover:text-[#172033]'}">
           <svg th:replace="~{fragments/common :: icon(${item[4]}, 22, 1.8)}"></svg>
         </span>
         <span class="text-[11px] whitespace-nowrap"
@@ -47,7 +48,7 @@
     </nav>
 
     <div class="flex flex-col items-center gap-[12px]">
-      <button type="button" aria-haspopup="menu" aria-label="알림" data-notification-menu="above" class="group relative flex size-[40px] items-center justify-center rounded-[12px] text-[#667085] transition-colors duration-150 hover:bg-[#f1f5f9] hover:text-[#172033]">
+      <button type="button" aria-haspopup="menu" aria-label="알림" data-notification-menu="above" class="group relative flex size-[40px] items-center justify-center rounded-[12px] text-[#667085] transition-colors duration-150 hover:bg-white hover:text-[#172033]">
         <svg th:replace="~{fragments/common :: icon('bell', 22, 1.8)}"></svg>
         <span th:if="${hasDueNotification}" data-notification-dot class="absolute top-[8px] right-[8px] size-[8px] rounded-full bg-[#ef4444] ring-2 ring-white"></span>
         <span role="tooltip" class="rail-tooltip">알림</span>
@@ -60,8 +61,11 @@
     </div>
   </aside>
 
-  <main class="app-glow min-h-screen pl-[76px]">
-    <th:block th:replace="${content}"></th:block>
+  <main class="h-dvh py-[10px] pr-[10px] pl-[76px]">
+    <!-- z-index·transform을 주지 않는다: 카드 안 팝업(fixed)이 사이드바까지 덮도록 -->
+    <div class="app-card app-glow h-full overflow-y-auto rounded-[16px] border border-[#e2e8f0] shadow-[0_1px_3px_rgba(16,24,40,0.06)]">
+      <th:block th:replace="${content}"></th:block>
+    </div>
   </main>
 
   <div th:replace="~{fragments/app-parts :: newCampaignForm}"></div>

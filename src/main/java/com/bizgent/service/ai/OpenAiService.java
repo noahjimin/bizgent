@@ -5,6 +5,9 @@ import java.nio.file.Files;
 import java.nio.file.Path;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.concurrent.CompletableFuture;
+import java.util.concurrent.ExecutorService;
+import java.util.concurrent.Executors;
 import java.util.function.Supplier;
 
 import org.springframework.boot.autoconfigure.condition.ConditionalOnProperty;
@@ -15,6 +18,7 @@ import org.springframework.stereotype.Service;
 import com.bizgent.domain.AiPlan;
 import com.bizgent.domain.Campaign;
 import com.bizgent.domain.Draft;
+import com.bizgent.domain.Product;
 import com.bizgent.domain.Sale;
 import com.bizgent.domain.Store;
 import com.bizgent.service.FileStorage;
@@ -32,6 +36,13 @@ import lombok.extern.slf4j.Slf4j;
 @Primary
 @ConditionalOnProperty(prefix = "bizgent.ai", name = "enabled", havingValue = "true")
 public class OpenAiService implements AiService {
+
+    /** 시안 이미지 병렬 호출용 (요청 스레드를 막지 않게 따로 둔다, 데몬 스레드) */
+    private static final ExecutorService IMAGE_POOL = Executors.newCachedThreadPool(r -> {
+        Thread t = new Thread(r, "openai-image");
+        t.setDaemon(true);
+        return t;
+    });
 
     /** 대표 이미지 한 번 만들기 = 3장 */
     static final int STORE_IMAGE_COUNT = 3;
@@ -85,15 +96,80 @@ public class OpenAiService implements AiService {
         return PlanSchema.parse(json);
     }
 
+    /**
+     * 4단계 시안: 문구·해시태그(Responses)와 A/B 광고 이미지(Images)를 동시에 따로 만든다.
+     * 문구가 실패하면 문구만 Mock, 이미지가 실패하면 그 시안 이미지만 예시 이미지(Draft.SAMPLE_IMAGES)로 대신한다.
+     */
     @Override
     public List<Draft> generateDrafts(Store store, Campaign campaign) {
         List<Draft> fallback = mock.generateDrafts(store, campaign);
-        return callOrMock("drafts", () -> {
+        List<CompletableFuture<String>> images = campaign.getContent().isImageOn() ? startDraftImages(store, campaign, fallback)
+                : fallback.stream().map(d -> CompletableFuture.completedFuture(d.getImageUrl())).toList();
+        List<Draft> drafts = callOrMock("drafts", () -> {
             String json = client.callJson("drafts", props.getOpenai().getModels().getDrafts(),
                     prompts.load("drafts"), context.drafts(store, campaign, fallback),
                     DraftSchema.NAME, DraftSchema.DRAFTS);
             return DraftSchema.parseDrafts(json, fallback);
         }, () -> fallback);
+        for (int i = 0; i < drafts.size(); i++) {
+            drafts.get(i).setImageUrl(images.get(i).join());
+        }
+        return drafts;
+    }
+
+    /** A/B 시안마다 다른 구도 (같은 사진 2장이 되지 않게) */
+    static final String[] DRAFT_IMAGE_VARIANTS = {
+            "메뉴를 가까이에서 크게 보여 주는 클로즈업 구도, 배경은 부드럽게 흐리게",
+            "메뉴와 함께 테이블·매장 공간이 보이는 넓은 구도, 자연스러운 생활 장면" };
+
+    /**
+     * 시안 이미지 작업을 시작한다(시안마다 1장, 병렬). 참고 이미지(구독) → 대상 메뉴 사진 순으로 읽을 수 있는 원본이 있으면
+     * Images edits, 없으면 Images generations. 실패하면 그 시안의 Mock 예시 이미지.
+     */
+    List<CompletableFuture<String>> startDraftImages(Store store, Campaign campaign, List<Draft> fallback) {
+        OpenAiProperties.OpenAi o = props.getOpenai();
+        String model = o.getModels().getDraftImage();
+        String sourceUrl = null;
+        byte[] source = null;
+        List<String> candidates = new ArrayList<>();
+        candidates.add(campaign.getImage().getReferenceImageUrl());
+        campaign.getProductIds().stream().map(store::findProduct).filter(java.util.Objects::nonNull)
+                .map(Product::getImageUrl).forEach(candidates::add);
+        for (String url : candidates) {
+            if (url == null || url.isBlank()) {
+                continue;
+            }
+            try {
+                source = readImage(url);
+                sourceUrl = url;
+                break;
+            } catch (OpenAiException e) {
+                // 외부 주소·없는 파일은 원본으로 쓰지 않는다
+            }
+        }
+        List<CompletableFuture<String>> jobs = new ArrayList<>();
+        for (int i = 0; i < fallback.size(); i++) {
+            Draft d = fallback.get(i);
+            String ratio = campaign.getImage().getRatios().get(d.getChannel());
+            String size = imageSize(ratio);
+            String prompt = prompts.load("draft-image") + "\n\n"
+                    + context.draftImage(store, campaign, d, DRAFT_IMAGE_VARIANTS[i % DRAFT_IMAGE_VARIANTS.length], ratio);
+            byte[] src = source;
+            String srcName = sourceUrl == null ? null : sourceUrl.substring(sourceUrl.lastIndexOf('/') + 1);
+            jobs.add(CompletableFuture.supplyAsync(() -> callOrMock("draft-image", () -> {
+                byte[] image = src == null
+                        ? client.generateImages("draft-image", model, prompt, size, o.getImageQuality(), 1).get(0)
+                        : client.editImage("draft-image", model, src, srcName, prompt, o.getImageQuality(), size);
+                return files.saveBytes(image, "draft-images");
+            }, d::getImageUrl), IMAGE_POOL));
+        }
+        return jobs;
+    }
+
+    /** 3-2단계 채널 비율 → 이미지 API 크기 (세로 4:5·9:16, 가로 16:9, 나머지 정사각) */
+    static String imageSize(String ratio) {
+        String r = ratio == null ? "" : ratio;
+        return r.startsWith("4:5") || r.startsWith("9:16") ? "1024x1536" : r.startsWith("16:9") ? "1536x1024" : "1024x1024";
     }
 
     @Override
@@ -117,7 +193,7 @@ public class OpenAiService implements AiService {
             OpenAiProperties.OpenAi o = props.getOpenai();
             byte[] edited = client.editImage("image-edit", o.getModels().getImageEdit(), readImage(imageUrl),
                     imageUrl.substring(imageUrl.lastIndexOf('/') + 1),
-                    prompts.load("image-edit") + "\n\n" + context.imageEdit(store, request, mood), o.getImageQuality());
+                    prompts.load("image-edit") + "\n\n" + context.imageEdit(store, request, mood), o.getImageQuality(), null);
             return new EditedImage(files.saveBytes(edited, "draft-images"), "“" + request + "” 요청을 반영해 이미지를 수정했어요.", false);
         }, () -> new EditedImage(imageUrl, "이미지를 수정하지 못했어요. 이용 횟수는 차감되지 않았으니 잠시 후 다시 시도해 주세요.", true));
     }

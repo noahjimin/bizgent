@@ -19,7 +19,8 @@
     </div>
 
     <div th:unless="${hasDrafts}" class="w-full max-w-[1000px]">
-      <div th:replace="~{fragments/wizard-parts :: loading('AI가 시안을 만들고 있어요', '기획 내용과 채널에 맞춰 문구와 이미지를 준비 중이에요')}"></div>
+      <div th:replace="~{fragments/wizard-parts :: loading(${imageOn ? '시안 문구와 이미지를 만들고 있어요' : 'AI가 시안을 만들고 있어요'},
+            ${imageOn ? '광고 이미지는 1~2분 걸릴 수 있어요. 이 화면에서 잠시 기다려 주세요' : '기획 내용과 채널에 맞춰 문구를 준비 중이에요'})}"></div>
     </div>
 
     <div th:if="${hasDrafts}" class="flex w-full max-w-[1000px] items-start gap-[24px]">
@@ -30,6 +31,7 @@
           <img data-draft-image th:alt="|시안 ${d.key} 광고 이미지|" th:src="${d.imageUrl}" th:hidden="${#strings.isEmpty(d.imageUrl)}" class="absolute inset-0 size-full object-cover">
           <div th:if="${imageOn}" class="absolute inset-0 bg-gradient-to-b from-[rgba(23,32,51,0.04)] to-[rgba(23,32,51,0.2)]"></div>
           <span class="f-bold absolute top-[16px] left-[16px] rounded-full bg-white px-[12px] py-[7px] text-[14px] text-[#172033] shadow-[0px_3px_10px_0px_rgba(16,24,40,0.1)]" th:text="|시안 ${d.key}|"></span>
+          <span data-sample-badge th:hidden="${!d.sampleImage}" class="f-semibold absolute bottom-[12px] left-[16px] rounded-full bg-[rgba(23,32,51,0.72)] px-[10px] py-[5px] text-[12px] text-white">예시 이미지</span>
           <span data-selected-mark hidden class="absolute top-[16px] right-[60px] size-[30px]" aria-label="선택됨">
             <span class="absolute inset-[-16.67%_-26.67%_-36.67%_-26.67%]"><img alt="" th:src="@{/assets/80cca.svg}" class="block size-full max-w-none"></span>
           </span>
@@ -411,6 +413,7 @@
     const img = card.querySelector("[data-draft-image]");
     img.src = saved.imageUrl || "";
     img.hidden = !saved.imageUrl;
+    card.querySelector("[data-sample-badge]").hidden = !saved.sampleImage;
     BG.closeModal(modal);
     BG.toast(`시안 ${saved.key}을 저장했어요`);
   });

@@ -187,9 +187,14 @@ html {
 }
 
 /* 로그인 후 화면 공통 배경 (홈과 같은 그라데이션): 위쪽 파랑→민트가 207~460px에서 #f8fafc로 사라진다 */
+/* 본문 카드(layout/app.html) 안쪽 높이: 화면 - 위아래 간격 10px*2 - 테두리 1px*2 */
+:root { --app-card-h: calc(100dvh - 22px); }
+/* 카드 안 스크롤바는 얇게 (기본 스크롤바가 둥근 모서리를 가리지 않게) */
+.app-card { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
+
 .app-glow {
-  background-color: #f8fafc;
-  background-image: linear-gradient(180deg, rgba(248, 250, 252, 0) 207px, #f8fafc 460px),
+  background-color: #fff;
+  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 207px, #fff 460px),
     linear-gradient(90deg, #dbeafe 0%, #ccfbf1 100%);
   background-size: 100% 460px;
   background-repeat: no-repeat;

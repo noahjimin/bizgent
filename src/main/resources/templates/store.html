@@ -5,7 +5,7 @@
 <body>
 <th:block th:fragment="content">
 <form method="post" th:action="@{/store}" enctype="multipart/form-data" data-store-form
-      class="flex min-h-screen w-full flex-col bg-[#f7f9fc]">
+      class="flex min-h-full w-full flex-col bg-[#f7f9fc]">
   <div class="flex w-full flex-col gap-[18px] px-[36px] pt-[24px]">
     <div th:replace="~{fragments/app-parts :: pageHeader('등록', '매장 정보 관리')}"></div>
     <div class="flex w-full items-end justify-between">

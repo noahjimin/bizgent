@@ -195,7 +195,7 @@
   <span th:each="ch : ${c.content.channels}" class="f-semibold rounded-full bg-[#f4f6f9] px-[9px] py-[5px] text-[11px] whitespace-nowrap text-[#667085]" th:text="${ch}"></span>
 </div>
 
-<p th:fragment="dateLine(c)" class="f-regular text-[12px] text-[#667085]"
+<p th:fragment="dateLine(c)" class="f-regular text-[12px] whitespace-nowrap text-[#667085]"
    th:text="${c.published and c.publishedAt != null} ? |게시일 ${@fmt.monthDay(c.publishedAt)}| : |마지막 수정 ${@fmt.monthDay(c.timestamp)}|"></p>
 
 <th:block th:fragment="action(c, openUrl)">

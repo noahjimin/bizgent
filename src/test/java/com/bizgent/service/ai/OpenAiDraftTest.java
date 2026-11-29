@@ -17,6 +17,7 @@ import org.junit.jupiter.api.BeforeEach;
 import org.junit.jupiter.api.Test;
 import org.springframework.http.HttpStatus;
 import org.springframework.http.MediaType;
+import org.springframework.test.web.client.ExpectedCount;
 import org.springframework.test.web.client.MockRestServiceServer;
 import org.springframework.test.web.client.ResponseCreator;
 import org.springframework.web.client.RestClient;
@@ -54,7 +55,12 @@ class OpenAiDraftTest {
         RestClient.Builder builder = RestClient.builder().baseUrl(BASE);
         server = MockRestServiceServer.bindTo(builder).build();
         RestClient rest = builder.build();
-        ai = new OpenAiService(fallback, new OpenAiClient(props, rest, rest), props, new PromptLoader(),
+        // 시안 이미지는 따로(병렬) 호출된다: 이 테스트는 문구만 보므로 이미지는 실패시켜 예시 이미지로 둔다
+        RestClient.Builder imageBuilder = RestClient.builder().baseUrl(BASE);
+        MockRestServiceServer.bindTo(imageBuilder).ignoreExpectOrder(true).build()
+                .expect(ExpectedCount.manyTimes(), requestTo(BASE + "/images/generations"))
+                .andRespond(withStatus(HttpStatus.INTERNAL_SERVER_ERROR));
+        ai = new OpenAiService(fallback, new OpenAiClient(props, rest, imageBuilder.build()), props, new PromptLoader(),
                 new AiContextBuilder(mock(RequestData.class), mock(InsightRepository.class)), new FileStorage("uploads"));
 
         Product menu = new Product();
@@ -81,7 +87,7 @@ class OpenAiDraftTest {
     }
 
     @Test
-    void 한_번의_호출로_두_채널의_시안을_만들고_Mock_이미지를_붙인다() {
+    void 한_번의_호출로_두_채널의_시안을_만들고_이미지가_실패하면_예시_이미지를_붙인다() {
         server.expect(requestTo(RESPONSES))
                 .andExpect(jsonPath("$.model").value("test-drafts"))
                 .andExpect(jsonPath("$.text.format.name").value("campaign_drafts"))

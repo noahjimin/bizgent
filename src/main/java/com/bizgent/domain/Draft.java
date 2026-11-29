@@ -18,6 +18,9 @@ public class Draft {
 
 
     /** DRAFT.DRAFT_ID. 아직 저장하지 않은 시안은 null */
+    /** AI 이미지가 없거나 실패했을 때 쓰는 예시 이미지 (화면에 "예시 이미지" 표시) */
+    public static final List<String> SAMPLE_IMAGES = List.of("/assets/2d925.png", "/assets/d26d2.png");
+
     private Long draftId;
     /** "A" 또는 "B" (DRAFT.DRAFT_TYPE) */
     private String key;
@@ -60,5 +63,10 @@ public class Draft {
     /** "문구 복사" 버튼으로 복사할 본문 + 해시태그 */
     public String getCopyText() {
         return hashtags.isEmpty() ? text : text + "\n\n" + getHashtagText();
+    }
+
+    /** 예시 이미지인지 (JSON: sampleImage) */
+    public boolean isSampleImage() {
+        return imageUrl != null && SAMPLE_IMAGES.contains(imageUrl);
     }
 }

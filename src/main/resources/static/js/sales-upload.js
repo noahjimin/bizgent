@@ -125,7 +125,8 @@
   }
 
   /* ---------- 직접 입력 ---------- */
-  const manualInput = "f-regular h-[40px] w-full min-w-0 rounded-[10px] border border-[#d5dce7] bg-white px-[10px] text-[14px] text-[#172033] outline-none focus:border-[#2563eb]";
+  // 너비는 칸마다 하나만 준다 (공통에 w-full을 두면 Tailwind에서 w-full이 이겨 w-[160px] 등이 무시된다)
+  const manualInput = "f-regular h-[40px] min-w-0 rounded-[10px] border border-[#d5dce7] bg-white px-[10px] text-[14px] text-[#172033] outline-none focus:border-[#2563eb]";
   function renderManual() {
     const box = $("[data-su-manual-rows]");
     box.querySelectorAll("[data-row]").forEach((el) => el.remove());
@@ -137,13 +138,13 @@
       row.innerHTML = `
         <input type="date" data-k="date" aria-label="날짜" class="${manualInput} w-[160px] shrink-0">
         <span class="relative flex min-w-0 flex-1 items-center">
-          <select data-k="productId" aria-label="상품명" class="${manualInput} appearance-none pr-[32px]">
+          <select data-k="productId" aria-label="상품명" class="${manualInput} w-full appearance-none pr-[32px]">
             ${PRODUCTS.map((p) => `<option value="${p.id}">${esc(p.name)}</option>`).join("")}
           </select>
           <img alt="" src="${A("22c5d.svg")}" class="pointer-events-none absolute right-[10px] size-[16px]">
         </span>
-        <input inputmode="numeric" data-k="quantity" aria-label="수량" class="${manualInput} w-[90px] shrink-0">
-        <input inputmode="numeric" data-k="amount" aria-label="금액" placeholder="금액" class="${manualInput} w-[150px] shrink-0">
+        <input inputmode="numeric" data-k="quantity" aria-label="수량" class="${manualInput} w-[90px] shrink-0 text-right">
+        <input inputmode="numeric" data-k="amount" aria-label="금액" placeholder="금액" class="${manualInput} w-[150px] shrink-0 text-right">
         <button type="button" data-remove aria-label="행 삭제" class="flex size-[40px] shrink-0 items-center justify-center rounded-[10px] hover:bg-[#f7f9fc]">
           <img alt="" src="${A("b3b18.svg")}" class="size-[16px]">
         </button>`;

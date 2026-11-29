@@ -114,6 +114,36 @@ public class AiContextBuilder {
         return s.toString();
     }
 
+    /**
+     * 4단계 시안 광고 이미지: 매장 업종·톤앤매너(·브랜드 색상) + 대상 메뉴 + 3-2 이미지 설정 + 이 시안의 채널·구도.
+     * 매장 이름은 이미지 안 글자로 들어가지 않게 보내지 않는다.
+     */
+    public String draftImage(Store store, Campaign campaign, Draft draft, String variant, String ratio) {
+        ImageSetting image = campaign.getImage();
+        Section s = new Section();
+        s.title("매장 정보");
+        s.line("업종", store.getCategory());
+        s.line("톤앤매너", join(store.getToneManner(), store.getToneDescription()));
+        if (image.isBrandColorOn()) {
+            s.line("브랜드 색상", store.getBrandColor());
+        }
+        s.title("광고 대상 메뉴");
+        s.list("메뉴", campaign.getProductIds().stream().map(store::findProduct).filter(Objects::nonNull)
+                .map(AiContextBuilder::menuLine).toList());
+        s.title("이미지 설정 (3-2단계)");
+        s.line("이미지 목적", image.getPurpose());
+        s.line("대표 상품", image.getProduct());
+        s.line("구성", image.getComposition());
+        s.line("분위기", image.getMood());
+        s.line("추가 요청", image.getExtraRequest());
+        s.title("이번 시안");
+        s.line("시안", draft.getKey() + "안");
+        s.line("게시 채널", draft.getChannel());
+        s.line("이미지 비율", ratio);
+        s.line("구도", variant);
+        return s.toString();
+    }
+
     /** 시안 이미지 수정: 매장 분위기(업종·톤앤매너·브랜드 색상) + 수정 요청 */
     public String imageEdit(Store store, String instruction, String mood) {
         Section s = new Section();

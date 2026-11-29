@@ -95,12 +95,16 @@ public class OpenAiClient {
         return images(post(imageClient, feature, model, "/images/generations", MediaType.APPLICATION_JSON, body));
     }
 
-    /** 이미지 편집: 원본 이미지(PNG·JPG·WEBP 바이트) + 지시문 → 수정된 이미지 1장 (multipart) */
-    public byte[] editImage(String feature, String model, byte[] image, String filename, String prompt, String quality) {
+    /** 이미지 편집: 원본 이미지(PNG·JPG·WEBP 바이트) + 지시문 → 수정된 이미지 1장 (multipart). size가 null이면 원본 비율 */
+    public byte[] editImage(String feature, String model, byte[] image, String filename, String prompt, String quality,
+            String size) {
         MultiValueMap<String, Object> body = new LinkedMultiValueMap<>();
         body.add("model", model);
         body.add("prompt", prompt);
         body.add("quality", quality);
+        if (size != null) {
+            body.add("size", size);
+        }
         body.add("n", "1");
         body.add("image", new ByteArrayResource(image) {
             @Override

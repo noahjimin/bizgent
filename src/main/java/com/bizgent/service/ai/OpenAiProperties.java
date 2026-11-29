@@ -50,5 +50,6 @@ public class OpenAiProperties {
         private String insights = "gpt-5.6-terra";
         private String storeImage = "gpt-image-2.5-flare";
         private String imageEdit = "gpt-image-2.5-flare";
+        private String draftImage = "gpt-image-2.5-flare";
     }
 }
