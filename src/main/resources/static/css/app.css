@@ -203,7 +203,7 @@ html {
 .story-line { font-weight: 300; }
 .story-line b { font-weight: 900; }
 
-[data-story][data-on] { height: 400svh; }
+[data-story][data-on] { height: 600svh; }
 [data-story][data-on] [data-story-stage] { position: sticky; top: 0; height: 100svh; overflow: hidden; }
 [data-story][data-on] [data-story-screen] { position: absolute; inset: 0; min-height: 0; }
 [data-story][data-on] [data-word] { color: #3a4a6e; transition: color 150ms; }

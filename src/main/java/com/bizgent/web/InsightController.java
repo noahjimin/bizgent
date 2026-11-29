@@ -6,6 +6,7 @@ import org.springframework.web.bind.annotation.GetMapping;
 import org.springframework.web.bind.annotation.PostMapping;
 import org.springframework.web.bind.annotation.RequestParam;
 import org.springframework.web.bind.annotation.ResponseBody;
+import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 
 import java.time.LocalDate;
 import java.util.Map;
@@ -74,5 +75,13 @@ public class InsightController {
         LocalDate next = LocalDate.now().plusMonths(1);
         return Map.of("campaignLimit", codes.pricePlan(Plan.PRO).getMonthlyCampaignLimit(),
                 "nextBillingDate", next.getYear() + "년 " + next.getMonthValue() + "월 " + next.getDayOfMonth() + "일");
+    }
+
+    /** 결제 관리의 'Free 플랜으로 바꾸기': ACTIVE 구독을 해지한다. 이번 달 사용 횟수(MONTHLY_USAGE)는 그대로 둔다. */
+    @PostMapping("/subscription/free")
+    public String switchToFree(RedirectAttributes redirect) {
+        memberService.cancelSubscription();
+        redirect.addFlashAttribute("toast", "Free 플랜으로 바뀌었어요");
+        return "redirect:/subscription#billing";
     }
 }

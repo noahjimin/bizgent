@@ -3,7 +3,6 @@ package com.bizgent.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
-import java.util.Map;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -32,9 +31,6 @@ public class WizardService {
 
     /** 3-1단계에서 고를 수 있는 게시 채널 (CHANNEL 코드 테이블) */
     public static final List<String> CHANNELS = List.of("인스타그램", "기타", "카카오톡 채널", "블로그", "당근마켓");
-
-    private static final Map<String, String> GOAL_TO_PURPOSE = Map.of(
-            "신메뉴/신상품 홍보", "신메뉴 홍보", "할인/이벤트 홍보", "할인·이벤트", "매장 인지도 확대", "매장 분위기");
 
     private final UserSession session;
     private final RequestData data;
@@ -137,16 +133,29 @@ public class WizardService {
         lock(draft, "3-1");
     }
 
-    /** 3-2단계 첫 화면에 보여줄 AI 추천 기본값 (저장하지 않는다) */
+    /** 3-2단계 이미지 목적: 1단계에서 확정한 목표 (직접 입력한 목표면 그 문구) */
+    public String imagePurpose(Campaign draft) {
+        String goal = draft.getGoal() == null || draft.getGoal().isBlank() ? draft.getGoalOption() : draft.getGoal();
+        return goal == null ? "" : goal;
+    }
+
+    /** 주인공 상품: 1단계 대상 메뉴 안의 값만 쓴다. 아니면(메뉴가 바뀐 기존 캠페인 포함) 첫 대상 메뉴 */
+    String heroProduct(Campaign draft, String product) {
+        List<String> menus = menuNames(draft);
+        return menus.contains(product) ? product : menus.isEmpty() ? "" : menus.get(0);
+    }
+
+    /** 3-2단계 첫 화면에 보여줄 값. 저장한 설정이 있으면 그 값(목적·상품은 1단계 기준으로 맞춤), 없으면 AI 추천 기본값 (저장하지 않는다) */
     public ImageSetting imageDefaults(Campaign draft) {
         ImageSetting saved = draft.getImage();
         if (saved.getPurpose() != null) {
+            saved.setPurpose(imagePurpose(draft));
+            saved.setProduct(heroProduct(draft, saved.getProduct()));
             return saved;
         }
         ImageSetting s = new ImageSetting();
-        s.setPurpose(GOAL_TO_PURPOSE.getOrDefault(draft.getGoalOption(), "신메뉴 홍보"));
-        List<String> menus = menuNames(draft);
-        s.setProduct(menus.isEmpty() ? "" : menus.get(0));
+        s.setPurpose(imagePurpose(draft));
+        s.setProduct(heroProduct(draft, null));
         s.setComposition(saved.getComposition().isEmpty() ? "사진 느낌" : saved.getComposition());
         s.setMood(saved.getMood().isEmpty() ? "따뜻한" : saved.getMood());
         s.setBrandColorOn(true);
@@ -161,8 +170,9 @@ public class WizardService {
     public void saveImage(Campaign draft, String purpose, String product, String composition, String mood,
             boolean brandColorOn, List<String> ratios, String referenceImageUrl, String extraRequest) {
         ImageSetting s = draft.getImage();
-        s.setPurpose(purpose);
-        s.setProduct(product);
+        // 목적·상품은 화면에서 보낸 값이 아니라 1단계 확정값 기준으로 저장한다
+        s.setPurpose(imagePurpose(draft));
+        s.setProduct(heroProduct(draft, product));
         s.setComposition(composition);
         s.setMood(mood);
         s.setBrandColorOn(brandColorOn);

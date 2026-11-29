@@ -78,7 +78,7 @@
       <!-- 요약 카드 -->
       <div class="flex w-full flex-wrap gap-[16px] [&>*]:min-w-[220px]">
         <div th:replace="~{:: summaryCard('712cd.svg', 'bg-[#eaf2ff]', '총 매출', ${s.revenue}, '원', 'revenue')}"></div>
-        <div th:replace="~{:: summaryCard('c1c35.svg', 'bg-[#ddf8f3]', '판매 건수', ${s.count}, '건', null)}"></div>
+        <div th:replace="~{:: summaryCard('33c78.svg', 'bg-[#ddf8f3]', '게시한 캠페인', ${s.publishedCampaigns}, '개', null)}"></div>
         <div th:replace="~{:: summaryCard('2c577.svg', 'bg-[#ddf8f3]', '객단가', ${s.avg}, '원', null)}"></div>
         <div th:replace="~{:: summaryCard('d13db.svg', 'bg-[#ddf8f3]', '캠페인 기간 대상 메뉴 매출', ${s.linked}, '원', 'linked')}"></div>
       </div>
@@ -109,12 +109,15 @@
             </div>
           </div>
           <p th:if="${view.bands.isEmpty()}" class="f-regular py-[10px] text-center text-[13px] text-[#667085]">선택한 기간에 진행한 캠페인이 없어요.</p>
-          <div th:each="b, bs : ${view.bands}" class="relative h-[28px] w-full" data-gantt-row>
+          <div th:unless="${view.bands.isEmpty()}" class="relative flex w-full flex-col border-y border-[#eef1f5]" data-gantt-rows>
+          <div data-gantt-grid aria-hidden="true" class="pointer-events-none absolute inset-0"></div>
+          <div th:each="b, bs : ${view.bands}" class="relative h-[30px] w-full border-b border-[#d8e0ea] last:border-b-0" data-gantt-row>
             <span data-gantt-name class="f-semibold absolute top-0 left-0 flex h-full w-[132px] items-center truncate pr-[8px] text-[12px] text-[#344054]" th:text="${b.title}" th:title="${b.title}"></span>
             <button type="button" data-gantt-bar th:attr="data-campaign-open=${b.campaignId},data-index=${bs.index}"
                     th:aria-label="|${b.title}, ${b.periodLabel()}, 결과 ${b.result}, 대상 메뉴 ${b.change == null ? '증감 없음' : (b.change >= 0 ? '+' : '') + b.change + '%'}. 성과 상세 보기|"
-                    class="absolute top-[5px] h-[18px] rounded-full outline-offset-2 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-[#172033]"
+                    class="absolute top-[6px] h-[18px] rounded-full outline-offset-2 hover:brightness-95 focus-visible:outline-2 focus-visible:outline-[#172033]"
                     th:classappend="${b.result == '좋음' ? 'bg-[#1d4ed8]' : b.result == '보통' ? 'bg-[#60a5fa]' : 'bg-[#bfdbfe]'}"></button>
+          </div>
           </div>
           <div data-gantt-tip role="tooltip" hidden
                class="pointer-events-none absolute z-10 flex -translate-x-1/2 flex-col gap-[2px] rounded-[10px] border border-[#e5eaf1] bg-white px-[12px] py-[8px] whitespace-nowrap shadow-[0px_8px_20px_0px_rgba(16,24,40,0.12)]">
@@ -419,12 +422,13 @@
       <div class="flex items-center justify-between gap-[8px]">
         <span class="f-bold flex h-[28px] items-center rounded-full px-[10px] text-[13px]"
               th:classappend="${rs.first ? 'bg-[#2563eb] text-white' : 'bg-[#eaf2ff] text-[#2563eb]'}" th:text="|${rs.count}위|"></span>
-        <th:block th:if="${r.status != '보통'}"><span th:replace="~{:: statusBadge(${r.status})}"></span></th:block>
+        <span th:replace="~{:: statusBadge(${r.status})}"></span>
       </div>
       <p class="f-bold truncate text-[18px] text-[#172033]" th:text="${r.product.productName}" th:title="${r.product.productName}"></p>
       <div class="flex flex-col gap-[2px]">
         <p class="f-bold text-[24px] whitespace-nowrap tabular-nums text-[#172033] max-lg:text-[20px]" th:text="${key == 'amount' ? @fmt.won(r.amount) : @fmt.number(r.quantity) + '개'}"></p>
-        <p class="f-medium text-[13px] tabular-nums text-[#667085]" th:text="${key == 'amount' ? '판매 ' + @fmt.number(r.quantity) + '개' : '매출 ' + @fmt.won(r.amount)}"></p>
+        <p class="f-medium text-[13px] tabular-nums text-[#667085]"
+           th:text="${key == 'amount' ? '판매 ' + @fmt.number(r.quantity) + '개 · 대상 캠페인 ' + r.campaignCount + '개' : '대상 캠페인 ' + r.campaignCount + '개 · 매출 ' + @fmt.won(r.amount)}"></p>
       </div>
       <div class="flex flex-col gap-[6px]">
         <div class="flex items-center justify-between text-[12px]">
@@ -439,11 +443,12 @@
     </div>
   </div>
   <div th:if="${rows.size() > 3}" class="mt-[14px] w-full overflow-x-auto rounded-[12px] border border-[#eef1f5]">
-    <div class="min-w-[920px]">
+    <div class="min-w-[1020px]">
       <div class="f-semibold flex h-[40px] w-full items-center gap-[14px] bg-[#f7f9fc] px-[16px] text-[12px] text-[#667085]">
         <p class="w-[40px] shrink-0">순위</p>
         <p class="min-w-0 flex-1">상품명</p>
         <p class="w-[100px] shrink-0 text-right">판매 수량</p>
+        <p class="w-[86px] shrink-0 text-right">대상 캠페인</p>
         <p class="w-[120px] shrink-0 text-right">매출</p>
         <p class="w-[190px] shrink-0 text-right">매출 비중</p>
         <p class="w-[100px] shrink-0 text-right">전 기간 대비</p>
@@ -453,6 +458,7 @@
         <p class="f-bold w-[40px] shrink-0 tabular-nums text-[13px] text-[#667085]" th:text="${rs.count}"></p>
         <p class="f-semibold min-w-0 flex-1 truncate text-[14px] text-[#172033]" th:text="${r.product.productName}"></p>
         <p class="f-medium w-[100px] shrink-0 text-right tabular-nums text-[13px] text-[#667085]" th:text="|${@fmt.number(r.quantity)}개|"></p>
+        <p class="f-medium w-[86px] shrink-0 text-right tabular-nums text-[13px] text-[#667085]" th:text="|${r.campaignCount}개|"></p>
         <p class="f-medium w-[120px] shrink-0 text-right tabular-nums text-[13px] text-[#667085]" th:text="${@fmt.won(r.amount)}"></p>
         <div th:replace="~{:: shareBar(${r.share})}"></div>
         <p class="w-[100px] shrink-0 text-right"><span th:replace="~{:: change(${r.change})}"></span></p>
@@ -623,6 +629,7 @@
     const gantt = document.querySelector("[data-gantt]");
     const bars = gantt ? Array.from(gantt.querySelectorAll("[data-gantt-bar]")) : [];
     const tip = gantt?.querySelector("[data-gantt-tip]");
+    const grid = gantt?.querySelector("[data-gantt-grid]");
     let active = null; // 강조할 BANDS 인덱스
     const span = (chart, b) => {
       const { chartArea, scales } = chart;
@@ -641,6 +648,8 @@
           bar.style.width = `${width}px`;
           bar.previousElementSibling.style.width = `${chart.chartArea.left - 8}px`;
         });
+        if (grid) grid.innerHTML = [...tickIdx].map((i) =>
+          `<span style="position:absolute;top:0;bottom:0;width:1px;background:#cbd5e1;left:${Math.round(chart.scales.x.getPixelForValue(i))}px"></span>`).join("");
       },
       beforeDatasetsDraw(chart) {
         if (active == null) return;
@@ -664,7 +673,7 @@
       tip.hidden = false;
       const row = bar.parentElement;
       tip.style.left = `${bar.offsetLeft + bar.offsetWidth / 2}px`;
-      tip.style.top = `${row.offsetTop - tip.offsetHeight - 4}px`;
+      tip.style.top = `${row.getBoundingClientRect().top - gantt.getBoundingClientRect().top - tip.offsetHeight - 4}px`;
     };
     const hideBand = (chart) => { active = null; chart.draw(); if (tip) tip.hidden = true; };
 
@@ -713,7 +722,7 @@
         },
         scales: {
           x: {
-            grid: { display: false },
+            grid: { color: (c) => (tickIdx.has(c.index) ? "#eef1f5" : "transparent"), tickColor: "transparent" },
             border: { display: false },
             ticks: { color: "#667085", font: { size: 11 }, autoSkip: false, maxRotation: 0, callback: (v, i) => (tickIdx.has(i) ? md(keys[i]) : "") },
           },

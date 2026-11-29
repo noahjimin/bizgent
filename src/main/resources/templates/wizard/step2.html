@@ -108,6 +108,13 @@
     </div>
   </div>
 
+  <!-- 칩 편집 메뉴 (모든 칩 공용) -->
+  <div data-tag-menu role="menu" aria-label="항목 편집" hidden
+       class="fixed z-40 flex w-[132px] flex-col rounded-[12px] border border-[#e5eaf1] bg-white p-[4px] shadow-[0px_12px_28px_0px_rgba(16,24,40,0.16)]">
+    <button type="button" role="menuitem" data-tag-action="edit" class="f-semibold flex h-[36px] items-center gap-[8px] rounded-[8px] px-[10px] text-left text-[14px] text-[#172033] outline-none hover:bg-[#f2f6ff] focus-visible:bg-[#f2f6ff]">변경</button>
+    <button type="button" role="menuitem" data-tag-action="delete" class="f-semibold flex h-[36px] items-center gap-[8px] rounded-[8px] px-[10px] text-left text-[14px] text-[#d92d20] outline-none hover:bg-[#fef3f2] focus-visible:bg-[#fef3f2]">삭제</button>
+  </div>
+
   <footer th:replace="~{fragments/wizard-parts :: footer('다음: 콘텐츠 생성하기', '콘텐츠 설정으로 넘어갈까요?',
       'AI가 제안한 타겟 고객과 캠페인 방향이 확정돼요. 다음 단계로 넘어가면 2단계 내용은 다시 수정할 수 없어요.', ${!hasPlan})}"></footer>
 </form>
@@ -125,9 +132,10 @@
   </button>
 </div>
 
-<!-- 누르면 삭제되는 태그 목록 + 추가. 같은 key의 목록은 함께 바뀐다 -->
+<!-- 칩 목록 + 추가. 칩을 누르면 '변경 / 삭제' 메뉴가 열린다. 같은 key의 목록(주요 활동 채널·추천 채널)은 같은 값을 보여 준다.
+     칩은 스크립트가 다시 그린다(서버 칩은 첫 화면용). -->
 <div th:fragment="tagList(key, tags, tone)" class="flex min-w-0 flex-wrap items-start gap-[8px]" th:attr="data-tag-list=${key},data-tone=${tone}">
-  <button th:each="t : ${tags}" type="button" title="클릭하면 삭제돼요" data-tag th:attr="data-value=${t}" th:text="${t}"
+  <button th:each="t : ${tags}" type="button" data-tag th:attr="data-value=${t}" th:text="${t}"
           class="f-semibold flex items-center rounded-full border bg-white px-[13px] py-[7px] text-[15px] whitespace-nowrap"
           th:classappend="${tone == 'blue' ? 'border-[#c8d9ff] text-[#1d4ed8]' : 'border-[#bcebe4] text-[#0f766e]'}"></button>
   <button type="button" data-tag-add
@@ -172,33 +180,116 @@
       });
     }));
 
-  /* 태그 (같은 key의 목록은 모두 같은 값을 보여준다) */
-  const values = (key) => form.querySelector(`[data-tag-value="${key}"]`).value.split(",").map((s) => s.trim()).filter(Boolean);
-  const renderTags = (key, list) => {
-    form.querySelector(`[data-tag-value="${key}"]`).value = list.join(", ");
-    form.querySelectorAll(`[data-tag-list="${key}"]`).forEach((box) => {
-      box.querySelectorAll("[data-tag]").forEach((t) => t.remove());
-      const add = box.querySelector("[data-tag-add]");
-      const blue = box.dataset.tone === "blue";
-      list.forEach((v) => {
-        const b = document.createElement("button");
-        b.type = "button";
-        b.title = "클릭하면 삭제돼요";
-        b.dataset.tag = "";
-        b.dataset.value = v;
-        b.textContent = v;
-        b.className = "f-semibold flex items-center rounded-full border bg-white px-[13px] py-[7px] text-[15px] whitespace-nowrap " + (blue ? "border-[#c8d9ff] text-[#1d4ed8]" : "border-[#bcebe4] text-[#0f766e]");
-        add.before(b);
-      });
-    });
+  /* 칩 (같은 key의 목록은 모두 같은 값을 보여준다): 누르면 '변경 / 삭제' 메뉴 */
+  const PENCIL = '<svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true" class="opacity-0 transition-opacity group-hover:opacity-100 group-focus-visible:opacity-100"><path d="M10.5 2.5l3 3L6 13H3v-3z"/></svg>';
+  const valueInput = (key) => form.querySelector(`[data-tag-value="${key}"]`);
+  const values = (key) => valueInput(key).value.split(",").map((s) => s.trim()).filter(Boolean);
+  const chip = (v, blue) => {
+    const b = document.createElement("button");
+    b.type = "button";
+    b.dataset.tag = "";
+    b.dataset.value = v;
+    b.setAttribute("aria-haspopup", "menu");
+    b.setAttribute("aria-label", `${v}, 눌러서 변경하거나 삭제`);
+    b.title = "눌러서 변경하거나 삭제해요";
+    b.className = "group f-semibold flex items-center gap-[6px] rounded-full border bg-white px-[13px] py-[7px] text-[15px] whitespace-nowrap outline-none transition-colors hover:border-[#2563eb] hover:bg-[#f2f6ff] focus-visible:border-[#2563eb] focus-visible:ring-2 focus-visible:ring-[#2563eb]/30 "
+      + (blue ? "border-[#c8d9ff] text-[#1d4ed8]" : "border-[#bcebe4] text-[#0f766e]");
+    b.innerHTML = `<span></span>${PENCIL}`;
+    b.firstChild.textContent = v;
+    return b;
   };
+  const renderTags = (key, list, focusValue) => {
+    valueInput(key).value = list.join(", ");
+    form.querySelectorAll(`[data-tag-list="${key}"]`).forEach((box) => {
+      box.querySelectorAll("[data-tag], [data-tag-edit]").forEach((t) => t.remove());
+      const add = box.querySelector("[data-tag-add]");
+      list.forEach((v) => add.before(chip(v, box.dataset.tone === "blue")));
+    });
+    if (focusValue != null) focusedBox?.querySelector(`[data-tag][data-value="${CSS.escape(focusValue)}"]`)?.focus();
+  };
+
+  // 메뉴
+  const menu = form.querySelector("[data-tag-menu]");
+  const items = [...menu.querySelectorAll("[role=menuitem]")];
+  let target = null; // { key, value, el, box }
+  let focusedBox = null;
+  const closeMenu = (restore = true) => {
+    if (menu.hidden) return;
+    menu.hidden = true;
+    target?.el.setAttribute("aria-expanded", "false");
+    if (restore && target?.el.isConnected) target.el.focus();
+  };
+  const openMenu = (el, box) => {
+    target = { key: box.dataset.tagList, value: el.dataset.value, el, box };
+    focusedBox = box;
+    const r = el.getBoundingClientRect();
+    menu.style.left = `${Math.min(r.left, innerWidth - 140)}px`;
+    menu.style.top = `${r.bottom + 6}px`;
+    menu.hidden = false;
+    el.setAttribute("aria-expanded", "true");
+    items[0].focus();
+  };
+  menu.addEventListener("keydown", (e) => {
+    const i = items.indexOf(document.activeElement);
+    // (주의) 대괄호 바로 뒤에 여는 괄호를 쓰면 Thymeleaf 인라인 문법으로 읽혀서 변수로 나눈다
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") { e.preventDefault(); const next = (i + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length; items[next].focus(); }
+    else if (e.key === "Home" || e.key === "End") { e.preventDefault(); items[e.key === "Home" ? 0 : items.length - 1].focus(); }
+    else if (e.key === "Escape") { e.preventDefault(); closeMenu(); }
+    else if (e.key === "Tab") closeMenu(false);
+  });
+  document.addEventListener("mousedown", (e) => { if (!menu.hidden && !menu.contains(e.target) && !target?.el.contains(e.target)) closeMenu(false); });
+  window.addEventListener("resize", () => closeMenu(false));
+  window.addEventListener("scroll", () => closeMenu(false), true);
+
+  // 변경: 칩 자리에 현재 값이 채워진 입력칸
+  const startEdit = ({ key, value, el, box }) => {
+    const input = document.createElement("input");
+    input.dataset.tagEdit = "";
+    input.value = value;
+    input.setAttribute("aria-label", `${value} 변경`);
+    input.className = "f-semibold h-[37px] w-[140px] rounded-full border border-[#2563eb] bg-white px-[13px] text-[15px] text-[#172033] outline-none";
+    el.replaceWith(input);
+    input.focus();
+    input.select();
+    let done = false;
+    const finish = (save) => {
+      if (done) return;
+      done = true;
+      const v = input.value.trim();
+      const list = values(key);
+      const ok = save && v && (v === value || !list.includes(v));
+      if (save && v && !ok) BG.toast("이미 있는 항목이에요");
+      renderTags(key, ok ? list.map((x) => (x === value ? v : x)) : list, ok ? v : value);
+    };
+    input.addEventListener("keydown", (e) => {
+      if (e.isComposing) return;
+      if (e.key === "Enter") { e.preventDefault(); finish(true); }
+      else if (e.key === "Escape") { e.preventDefault(); finish(false); }
+    });
+    input.addEventListener("blur", () => finish(true));
+  };
+  items.forEach((item) => item.addEventListener("click", () => {
+    const t = target;
+    closeMenu(false);
+    if (!t) return;
+    if (item.dataset.tagAction === "delete") {
+      const list = values(t.key);
+      const idx = list.indexOf(t.value);
+      renderTags(t.key, list.filter((v) => v !== t.value));
+      // 삭제 후 포커스: 같은 목록의 다음 칩, 없으면 '추가' 버튼
+      const chips = t.box.querySelectorAll("[data-tag]");
+      const nextChip = chips[Math.min(idx, chips.length - 1)];
+      (nextChip || t.box.querySelector("[data-tag-add]")).focus();
+    } else startEdit(t);
+  }));
+
   form.querySelectorAll("[data-tag-list]").forEach((box) => {
     const key = box.dataset.tagList;
     const add = box.querySelector("[data-tag-add]");
     const input = box.querySelector("[data-tag-input]");
     box.addEventListener("click", (e) => {
       const tag = e.target.closest("[data-tag]");
-      if (tag) renderTags(key, values(key).filter((v) => v !== tag.dataset.value));
+      if (tag) !menu.hidden && target?.el === tag ? closeMenu() : openMenu(tag, box);
       if (e.target.closest("[data-tag-add]")) { add.hidden = true; input.hidden = false; input.focus(); }
     });
     const commit = () => {
@@ -211,6 +302,7 @@
     input.addEventListener("blur", commit);
     input.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); input.blur(); } });
   });
+  ["tones", "channels"].forEach((k) => renderTags(k, values(k)));
 
   /* 재분석 (구독) */
   const feedback = form.querySelector("[data-feedback]");

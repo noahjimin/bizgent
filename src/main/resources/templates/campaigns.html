@@ -69,16 +69,16 @@
   <div th:if="${!campaigns.isEmpty() and view != 'list'}" class="grid w-full grid-cols-3 gap-[20px]">
     <!-- 카드 본문을 눌러도 이동하지 않는다. 이어서 만들기·자세히 보기·점 3개·휴지통 버튼으로만 동작 -->
     <article th:each="c : ${campaigns}" th:with="openUrl=@{/campaigns(q=${q}, status=${status}, sort=${sort}, view=${view}, campaign=${c.campaignId})}"
-             class="flex h-[335px] min-w-0 flex-col overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
+             class="flex min-w-0 flex-col overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
       <th:block th:if="${c.published}"><div th:replace="~{:: collage(${c}, 'h-[202px]')}"></div></th:block>
       <th:block th:unless="${c.published}"><div th:replace="~{:: draftThumb(${c}, 'h-[202px]', false)}"></div></th:block>
-      <div class="flex w-full flex-col gap-[10px] px-[18px] pt-[18px] pb-[14px]">
+      <div class="flex w-full flex-1 flex-col gap-[10px] px-[18px] pt-[18px] pb-[14px]">
         <div class="flex w-full items-center justify-between gap-[8px]">
           <h2 class="f-bold min-w-0 truncate text-[18px] text-[#172033]" th:text="${c.title}"></h2>
           <th:block th:replace="~{:: cardTools(${c}, ${openUrl})}"></th:block>
         </div>
         <div th:replace="~{:: tags(${c})}"></div>
-        <div class="flex h-[36px] w-full items-center justify-between">
+        <div class="mt-auto flex h-[36px] w-full items-center justify-between">
           <p th:replace="~{:: dateLine(${c})}"></p>
           <th:block th:replace="~{:: action(${c}, ${openUrl})}"></th:block>
         </div>
@@ -260,7 +260,7 @@
             <div class="flex min-w-0 flex-1 flex-col gap-[8px] pb-[22px]">
               <p class="f-bold text-[15px] text-[#172033]">콘텐츠 설정</p>
               <dl th:replace="~{:: infoRows(${ { {'채널', #strings.listJoin(c.content.channels, ', ')}, {'직접 입력 채널', c.content.customChannelName},
-                                                  {'홍보 문구', c.content.captionOn ? '만들기' : '만들지 않음'}, {'해시태그', c.content.hashtagOn ? '만들기' : '만들지 않음'},
+                                                  {'홍보 문구', '만들기'}, {'해시태그', c.content.hashtagOn ? '만들기' : '만들지 않음'},
                                                   {'광고 이미지', c.content.imageOn ? '만들기' : '만들지 않음'} } })}"></dl>
             </div>
           </li>

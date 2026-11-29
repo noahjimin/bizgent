@@ -4,7 +4,6 @@ import java.util.ArrayList;
 import java.util.Arrays;
 import java.util.List;
 import java.util.Map;
-import java.util.stream.Stream;
 
 import org.springframework.stereotype.Controller;
 import org.springframework.ui.Model;
@@ -20,7 +19,6 @@ import org.springframework.web.servlet.mvc.support.RedirectAttributes;
 import com.bizgent.domain.AiPlan;
 import com.bizgent.domain.Campaign;
 import com.bizgent.domain.Draft;
-import com.bizgent.domain.Product;
 import com.bizgent.domain.Tags;
 import com.bizgent.service.CampaignService;
 import com.bizgent.service.FileStorage;
@@ -76,9 +74,8 @@ public class WizardController {
         model.addAttribute("menuNames", wizardService.menuNames(draft));
         if ("3-2".equals(step)) {
             model.addAttribute("imageSetting", wizardService.imageDefaults(draft));
-            // 주인공 상품 후보: 대상 메뉴 + 매장 메뉴 (최대 3개)
-            model.addAttribute("productOptions", Stream.concat(wizardService.menuNames(draft).stream(),
-                    storeService.get().getProducts().stream().map(Product::getProductName)).distinct().limit(3).toList());
+            // 주인공 상품 후보: 1단계에서 고른 대상 메뉴만
+            model.addAttribute("productOptions", wizardService.menuNames(draft));
         }
         return "wizard/step" + step;
     }

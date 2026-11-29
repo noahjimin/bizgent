@@ -49,8 +49,9 @@ public class SalesAnalysisService {
      * linked: 캠페인 기간 대상 메뉴 매출 = 선택 기간과 게시 후 7일이 겹치는 캠페인들의 게시 후 7일 대상 메뉴 매출 합계,
      * linkedChange: 같은 캠페인들의 게시 전 7일 대상 메뉴 매출 합계 대비 증감(%)
      */
+    /** count: 판매 수량 합계(객단가 계산용), publishedCampaigns: 조회 기간에 게시한 캠페인 수 (채널·시안 수와 무관하게 캠페인당 1) */
     public record Summary(long revenue, Integer revenueChange, String compareLabel, long count, long avg, long linked,
-            Integer linkedChange) {
+            Integer linkedChange, long publishedCampaigns) {
     }
 
     /** amount: 그날 매출 기록이 없으면 null (0원으로 보지 않는다) */
@@ -68,8 +69,9 @@ public class SalesAnalysisService {
         }
     }
 
-    /** status: 인기 / 보통 / 느리게 팔림 */
-    public record MenuRow(Product product, long quantity, long amount, int share, Integer change, String status) {
+    /** status: 인기 / 보통 / 느리게 팔림, campaignCount: 조회 기간에 게시된 캠페인 중 이 메뉴를 대상으로 한 캠페인 수 */
+    public record MenuRow(Product product, long quantity, long amount, int share, Integer change, String status,
+            long campaignCount) {
     }
 
     /** 캠페인 성과 상세의 막대 그래프 데이터 (게시 전 7일 / 게시 후 7일 일별 대상 메뉴 매출) */
@@ -156,13 +158,18 @@ public class SalesAnalysisService {
             return !r.periodEnd().isBefore(cur.start()) && !p.isAfter(cur.end());
         }).toList();
         int recordedDays = (int) in(sales, current).stream().map(Sale::getSaleDate).distinct().count();
-        return new View(last, recordedDays, current, summary(sales, overlapping, current, previous, compareLabel),
-                dailySeries(sales, current), bands(overlapping, current), menuRows(sales, current, previous), rows,
+        // 조회 기간 안에 게시한 캠페인 (게시일 기준, 캠페인 ID로 한 번씩)
+        List<Campaign> postedInRange = published.stream()
+                .filter(c -> !c.getPublishedAt().toLocalDate().isBefore(cur.start()) && !c.getPublishedAt().toLocalDate().isAfter(cur.end()))
+                .filter(distinctBy(Campaign::getCampaignId))
+                .toList();
+        return new View(last, recordedDays, current, summary(sales, overlapping, current, previous, compareLabel, postedInRange.size()),
+                dailySeries(sales, current), bands(overlapping, current), menuRows(sales, current, previous, postedInRange), rows,
                 details, weekdayRows(sales, current));
     }
 
     private Summary summary(List<Sale> sales, List<CampaignRow> campaigns, Range current, Range previous,
-            String compareLabel) {
+            String compareLabel, long publishedCampaigns) {
         List<Sale> cur = in(sales, current);
         long revenue = sum(cur, Sale::getAmount);
         long count = sum(cur, Sale::getQuantity);
@@ -170,7 +177,7 @@ public class SalesAnalysisService {
         long linkedBefore = campaigns.stream().mapToLong(CampaignRow::before).sum();
         Integer change = previous == null ? null : pct(revenue, sum(in(sales, previous), Sale::getAmount));
         return new Summary(revenue, change, compareLabel, count, count == 0 ? 0 : Math.round((double) revenue / count), linked,
-                pct(linked, linkedBefore));
+                pct(linked, linkedBefore), publishedCampaigns);
     }
 
     private List<DailyPoint> dailySeries(List<Sale> sales, Range r) {
@@ -195,7 +202,12 @@ public class SalesAnalysisService {
         }).sorted(Comparator.comparing(Band::start)).toList();
     }
 
-    private List<MenuRow> menuRows(List<Sale> sales, Range current, Range previous) {
+    private static <T> java.util.function.Predicate<T> distinctBy(java.util.function.Function<T, Object> key) {
+        Set<Object> seen = new HashSet<>();
+        return t -> seen.add(key.apply(t));
+    }
+
+    private List<MenuRow> menuRows(List<Sale> sales, Range current, Range previous, List<Campaign> postedInRange) {
         List<Product> products = data.store().getProducts();
         List<Sale> cur = in(sales, current);
         List<Sale> prev = previous == null ? List.of() : in(sales, previous);
@@ -218,8 +230,9 @@ public class SalesAnalysisService {
         return rows.stream().map(b -> {
             String status = popular.contains(b.p().getProductId()) ? "인기"
                     : b.p().getProductId().equals(lowest) ? "느리게 팔림" : "보통";
+            long campaignCount = postedInRange.stream().filter(c -> c.getProductIds().contains(b.p().getProductId())).count();
             return new MenuRow(b.p(), b.quantity(), b.amount(), total == 0 ? 0 : (int) Math.round(b.amount() * 100.0 / total),
-                    b.change(), status);
+                    b.change(), status, campaignCount);
         }).toList();
     }
 

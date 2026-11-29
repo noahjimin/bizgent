@@ -78,4 +78,50 @@ class SalesAnalysisLinkedTest {
         // 월요일은 9/7(7,000원)만 기록이 있다: 9/14를 0원으로 세면 3,500원이 된다
         assertEquals(7000, all.weekdayRows().get(0).dailyAvg());
     }
+
+    @Test
+    void 조회_기간에_게시한_캠페인과_메뉴별_대상_캠페인을_캠페인당_한_번씩_센다() {
+        LocalDate d0 = LocalDate.of(2026, 9, 1);
+        List<Sale> sales = new ArrayList<>();
+        for (int i = 0; i < 30; i++) {
+            sales.add(new Sale((long) i, d0.plusDays(i), 1L, 1, 1000, "manual"));
+        }
+        com.bizgent.domain.Product p1 = new com.bizgent.domain.Product();
+        p1.setProductId(1L);
+        p1.setProductName("아메리카노");
+        com.bizgent.domain.Product p2 = new com.bizgent.domain.Product();
+        p2.setProductId(2L);
+        p2.setProductName("크루아상");
+        Store store = new Store();
+        store.setProducts(List.of(p1, p2));
+        when(data.sales()).thenReturn(sales);
+        when(data.store()).thenReturn(store);
+        when(data.campaigns()).thenReturn(List.of(
+                published(1L, d0.plusDays(25), List.of(1L, 2L)), // 9/26: 메뉴 1·2 대상
+                published(2L, d0.plusDays(28), List.of(1L)),     // 9/29: 메뉴 1 대상
+                published(3L, d0.plusDays(5), List.of(1L))));    // 9/6: 최근 7일 밖
+
+        View week = service.analyze("7", null); // 9/24~9/30
+        assertEquals(2, week.summary().publishedCampaigns());
+        assertEquals(2, row(week, 1L).campaignCount());
+        assertEquals(1, row(week, 2L).campaignCount());
+        assertEquals(1000, week.summary().avg(), "객단가는 매출 ÷ 판매 수량 그대로");
+
+        View all = service.analyze("all", null);
+        assertEquals(3, all.summary().publishedCampaigns());
+        assertEquals(3, row(all, 1L).campaignCount());
+    }
+
+    private static Campaign published(long id, LocalDate date, List<Long> products) {
+        Campaign c = new Campaign();
+        c.setCampaignId(id);
+        c.setStatus(CampaignStatus.PUBLISHED);
+        c.setPublishedAt(date.atTime(9, 0));
+        c.setProductIds(products);
+        return c;
+    }
+
+    private static SalesAnalysisService.MenuRow row(View v, long productId) {
+        return v.menuRows().stream().filter(r -> r.product().getProductId() == productId).findFirst().orElseThrow();
+    }
 }

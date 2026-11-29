@@ -65,70 +65,85 @@
       </p>
     </div>
 
-    <div class="grid w-full grid-cols-1 gap-[16px] lg:grid-cols-3">
+    <!-- 카드 순서: 이름·아이콘(상태) → 가격·주기 → 버튼 → 기능. 각 칸 높이를 고정해 카드끼리 가격·버튼 위치가 같다.
+         Pro 이용 중에는 Free 카드를 숨긴다 (Free 전환은 아래 '결제 관리'). -->
+    <div class="grid w-full grid-cols-1 gap-[16px]"
+     style="justify-content: center;"
+     th:classappend="${me.free ? 'lg:grid-cols-[repeat(3,minmax(0,340px))]' : 'lg:grid-cols-[repeat(2,minmax(0,340px))]'}">
       <!-- Free -->
-      <div class="flex min-h-[480px] min-w-0 flex-col gap-[20px] rounded-[16px] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]"
-           th:classappend="${me.free ? 'border-2 border-[#2563eb] p-[23px] ring-4 ring-[#2563eb]/15' : 'border border-[#e5eaf1] p-[24px]'}">
-        <div class="flex w-full items-center justify-between">
-          <h3 class="f-bold text-[22px] text-[#172033]">Free</h3>
-          <th:block th:if="${me.free}"><span class="f-bold rounded-full bg-[#2563eb] px-[10px] py-[6px] text-[12px] whitespace-nowrap text-white">이용 중</span></th:block>
+      <div th:if="${me.free}" class="flex min-w-0 flex-col gap-[18px] rounded-[16px] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]"
+           th:classappend="${me.free ? 'border-2 border-[#2563eb] p-[22px] ring-4 ring-[#2563eb]/15' : 'border border-[#e5eaf1] p-[23px]'}">
+        <div th:replace="~{:: planHead('ticket', 'bg-[#eaf2ff] text-[#2563eb]', 'Free', '현재 플랜', true)}"></div>
+        <div class="flex min-h-[86px] flex-col gap-[4px]">
+          <p class="flex items-baseline gap-[6px]"><span class="f-bold text-[34px] text-[#172033]" th:text="${@fmt.won(freePlan.monthlyPrice)}">0원</span><span class="f-semibold text-[15px] text-[#667085]">/ 월</span></p>
+          <p class="f-regular text-[13px] text-[#667085]">결제 없이 바로 쓸 수 있어요</p>
         </div>
-        <p class="f-bold text-[32px] text-[#172033]" th:text="${@fmt.won(freePlan.monthlyPrice)}">0원</p>
+        <div class="flex flex-col gap-[6px]">
+          <button type="button" disabled class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#e5eaf1] bg-[#f8fafc] text-[15px] text-[#667085]">현재 플랜</button>
+          <button type="button" data-compare-open="free" class="f-semibold h-[36px] w-full rounded-[12px] text-[14px] text-[#2563eb] hover:bg-[#eff6ff]">기능 자세히 보기</button>
+        </div>
         <div class="h-px w-full bg-[#eef1f5]"></div>
         <ul class="flex w-full flex-col gap-[14px]">
           <th:block th:each="f : ${ {'월 ' + freePlan.monthlyCampaignLimit + '회 캠페인 기획·생성', 'SNS 채널 최대 ' + freePlan.maxChannelCount + '개 선택', '시안 비교 A/B 2종', '매장 대표 이미지 AI 생성 월 ' + freePlan.monthlyImageLimit + '회', '문구·해시태그 직접 수정'} }"><li th:replace="~{:: feature(${f}, '443d1.svg', 'bg-[#eaf2ff]', null)}"></li></th:block>
         </ul>
-        <div class="min-h-px w-full flex-1"></div>
-        <div class="flex flex-col gap-[8px]">
-          <button type="button" disabled class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#e5eaf1] bg-[#f8fafc] text-[14px] text-[#667085]"
-                  th:text="${me.free ? '이용 중' : '현재 Pro 이용 중'}">이용 중</button>
-          <button type="button" data-compare-open="free" class="f-semibold h-[40px] w-full rounded-[12px] text-[14px] text-[#2563eb] hover:bg-[#eff6ff]">기능 자세히 보기</button>
-        </div>
       </div>
 
       <!-- Pro -->
-      <div class="relative flex min-h-[480px] min-w-0 flex-col gap-[20px] overflow-hidden rounded-[16px] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]"
-           th:classappend="${!me.free ? 'border-2 border-[#2563eb] p-[23px] ring-4 ring-[#2563eb]/15' : highlightPro ? 'border border-[#2563eb] p-[24px] ring-4 ring-[#2563eb]/10' : 'border border-[#e5eaf1] p-[24px]'}" data-pro-card>
-        <div class="flex w-full items-center justify-between">
-          <h3 class="f-bold text-[22px] text-[#172033]">Pro</h3>
-          <th:block th:if="${!me.free}"><span class="f-bold rounded-full bg-[#2563eb] px-[10px] py-[6px] text-[12px] whitespace-nowrap text-white">이용 중</span></th:block>
-          <span th:if="${me.free and highlightPro}" class="f-bold rounded-full bg-[#eaf2ff] px-[10px] py-[6px] text-[12px] whitespace-nowrap text-[#2563eb]">선택한 요금제</span>
+      <div class="relative flex min-w-0 flex-col gap-[18px] rounded-[16px] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]"
+           th:classappend="${!me.free ? 'border-2 border-[#2563eb] p-[22px] ring-4 ring-[#2563eb]/15' : highlightPro ? 'border border-[#2563eb] p-[23px] ring-4 ring-[#2563eb]/10' : 'border border-[#e5eaf1] p-[23px]'}" data-pro-card>
+        <div th:replace="~{:: planHead('sparkle', 'bg-[#2563eb] text-white', 'Pro', ${!me.free ? '현재 플랜' : highlightPro ? '선택한 요금제' : null}, ${!me.free})}"></div>
+        <div class="flex min-h-[86px] flex-col gap-[4px]">
+          <p class="flex items-baseline gap-[6px]"><span class="f-bold text-[34px] text-[#172033]" th:text="${@fmt.won(proPlan.monthlyPrice)}">9,900원</span><span class="f-semibold text-[15px] text-[#667085]">/ 월</span></p>
+          <p class="f-regular text-[13px] text-[#667085]">매월 자동 결제 · 언제든 Free로 바꿀 수 있어요</p>
         </div>
-        <p class="f-bold text-[32px] text-[#172033]" th:text="|월 ${@fmt.won(proPlan.monthlyPrice)}|">월 9,900원</p>
+        <div class="flex flex-col gap-[6px]">
+          <button th:if="${me.free}" type="button" data-pay-open
+                  class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2563eb] text-[16px] text-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)] hover:bg-[#1d4ed8]">구독하기</button>
+          <button th:unless="${me.free}" type="button" disabled class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#e5eaf1] bg-[#f8fafc] text-[15px] text-[#667085]">현재 플랜</button>
+          <button type="button" data-compare-open="pro" class="f-semibold h-[36px] w-full rounded-[12px] text-[14px] text-[#2563eb] hover:bg-[#eff6ff]">기능 자세히 보기</button>
+        </div>
         <div class="h-px w-full bg-[#dcebff]"></div>
         <ul class="flex w-full flex-col gap-[14px]">
           <th:block th:each="f, s : ${ { {'월 ' + proPlan.monthlyCampaignLimit + '회 캠페인 기획·생성', null}, {'매장 대표 이미지 AI 생성 월 ' + proPlan.monthlyImageLimit + '회', null}, {'AI 기획 재분석', '새 기능'}, {'AI 문구 대안·AI 이미지 수정', null}, {'참고 이미지로 더 정확한 이미지 생성', null} } }"><li th:replace="~{:: feature(${f[0]}, ${s.index < 2 ? '758e8.svg' : '02f42.svg'}, 'bg-[#ddf8f3]', ${f[1]})}"></li></th:block>
         </ul>
-        <div class="min-h-px w-full flex-1"></div>
-        <div class="flex flex-col gap-[8px]">
-          <button th:if="${me.free}" type="button" data-pay-open
-                  class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] bg-[#2563eb] text-[16px] text-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)] hover:bg-[#1d4ed8]">구독하기</button>
-          <button th:unless="${me.free}" type="button" disabled class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] border border-[#e5eaf1] bg-[#f8fafc] text-[14px] text-[#667085]">이용 중</button>
-          <button type="button" data-compare-open="pro" class="f-semibold h-[40px] w-full rounded-[12px] text-[14px] text-[#2563eb] hover:bg-[#eff6ff]">기능 자세히 보기</button>
-        </div>
       </div>
 
       <!-- Ultra: 화면 전용 표시. PRICE_PLAN·SUBSCRIPTION·서버 로직에 없는 출시 예정 요금제이며, 수치는 안내용 가상 값이다. -->
-      <div class="relative flex min-h-[480px] min-w-0 flex-col gap-[20px] overflow-hidden rounded-[16px] border border-[#e5eaf1] bg-white p-[24px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
-        <div class="flex w-full items-center justify-between">
-          <h3 class="f-bold text-[22px] text-[#172033]">Ultra</h3>
-          <span class="f-semibold rounded-full border border-[#e5eaf1] bg-[#f8fafc] px-[10px] py-[6px] text-[12px] whitespace-nowrap text-[#667085]">출시 예정</span>
-        </div>
-        <div class="flex flex-col gap-[6px]">
-          <p class="f-bold text-[32px] text-[#98a2b3]">곧 공개</p>
+      <div class="relative flex min-w-0 flex-col gap-[18px] rounded-[16px] border border-[#e5eaf1] bg-white p-[23px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
+        <div th:replace="~{:: planHead('crown', 'bg-[#f2f4f7] text-[#667085]', 'Ultra', '출시 예정', false)}"></div>
+        <div class="flex min-h-[86px] flex-col gap-[4px]">
+          <p class="f-bold text-[34px] text-[#98a2b3]">곧 공개</p>
           <p class="f-medium text-[13px] leading-[1.5] text-[#475569]">더 많은 캠페인과 채널이 필요한 매장을 위한 요금제가 곧 열려요</p>
         </div>
-        <div class="h-px w-full bg-[#dcebff]"></div>
+        <div class="flex flex-col gap-[6px]">
+          <button type="button" data-coming-soon
+                  class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] border-[1.5px] border-[#2563eb] bg-white text-[16px] text-[#2563eb] hover:bg-[#eff6ff]">곧 요금제 오픈</button>
+          <button type="button" data-compare-open="ultra" class="f-semibold h-[36px] w-full rounded-[12px] text-[14px] text-[#2563eb] hover:bg-[#eff6ff]">기능 자세히 보기</button>
+        </div>
+        <div class="h-px w-full bg-[#eef1f5]"></div>
         <ul class="flex w-full flex-col gap-[14px]">
           <th:block th:each="f : ${ { {'월 16회 캠페인 기획·생성', null}, {'SNS 채널 최대 4개 선택', null}, {'시안 비교 A/B/C 3종', null}, {'매장 대표 이미지 AI 생성 월 5회', null}, {'인스타그램 자동 게시', '예정'} } }"><li th:replace="~{:: feature(${f[0]}, '02f42.svg', 'bg-[#ddf8f3]', ${f[1]})}"></li></th:block>
         </ul>
-        <div class="min-h-px w-full flex-1"></div>
-        <div class="flex flex-col gap-[8px]">
-          <button type="button" data-coming-soon
-                  class="f-bold flex h-[48px] w-full items-center justify-center rounded-[12px] border-[1.5px] border-[#2563eb] bg-white text-[16px] text-[#2563eb] hover:bg-[#eff6ff]">곧 요금제 오픈</button>
-          <button type="button" data-compare-open="ultra" class="f-semibold h-[40px] w-full rounded-[12px] text-[14px] text-[#2563eb] hover:bg-[#eff6ff]">기능 자세히 보기</button>
-        </div>
       </div>
+    </div>
+  </section>
+
+  <!-- 결제 관리: 계정 메뉴 '결제 관리'가 여기로 온다. Pro는 여기서 Free로 바꾼다(이번 달 사용 횟수는 그대로) -->
+  <section id="billing" class="flex w-full scroll-mt-[24px] flex-col gap-[14px] rounded-[16px] border border-[#e5eaf1] bg-white px-[22px] py-[20px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
+    <div class="flex flex-col gap-[4px]">
+      <h2 class="f-bold text-[20px] text-[#172033]">결제 관리</h2>
+      <p class="f-regular text-[14px] text-[#667085]">시연용 화면이에요. 실제 결제는 이루어지지 않아요.</p>
+    </div>
+    <div class="flex flex-wrap items-center justify-between gap-[12px] rounded-[12px] bg-[#f7f9fc] px-[16px] py-[14px]">
+      <div class="flex min-w-0 flex-col gap-[3px]">
+        <p class="f-bold text-[15px] text-[#172033]" th:text="${me.free} ? 'Free 플랜 · 0원' : |Pro 플랜 · 월 ${@fmt.won(proPlan.monthlyPrice)}|">Pro 플랜</p>
+        <p class="f-regular text-[13px] text-[#667085]"
+           th:text="${me.free} ? '결제할 내역이 없어요.' : |Free로 바꾸면 이번 달 캠페인 한도가 월 ${freePlan.monthlyCampaignLimit}회가 돼요. 이번 달 사용한 ${used}회는 그대로 남아요.|"></p>
+      </div>
+      <form th:unless="${me.free}" method="post" th:action="@{/subscription/free}"
+            th:attr="data-confirm=|Free 플랜으로 바꿀까요? 이번 달 캠페인 한도가 월 ${freePlan.monthlyCampaignLimit}회로 줄고, 이미 사용한 ${used}회는 그대로 남아요.|" data-confirm-label="Free로 바꾸기">
+        <button type="submit" class="f-bold flex h-[44px] items-center rounded-[12px] border border-[#d0d7e2] bg-white px-[18px] text-[14px] text-[#344054] hover:bg-[#f2f4f7]">Free 플랜으로 바꾸기</button>
+      </form>
     </div>
   </section>
 </div>
@@ -254,6 +269,17 @@
   </section>
 </div>
 </th:block>
+
+<!-- 요금제 카드 머리: 아이콘·이름 + 상태 글자(현재 플랜 / 선택한 요금제 / 출시 예정) -->
+<div th:fragment="planHead(icon, iconClass, name, status, current)" class="flex h-[44px] w-full items-center justify-between gap-[10px]">
+  <div class="flex min-w-0 items-center gap-[10px]">
+    <span class="flex size-[40px] shrink-0 items-center justify-center rounded-[12px]" th:classappend="${iconClass}"><svg th:replace="~{fragments/common :: icon(${icon}, 20, 1.8)}"></svg></span>
+    <h3 class="f-bold text-[22px] text-[#172033]" th:text="${name}">Pro</h3>
+  </div>
+  <span th:if="${status != null}" class="f-bold shrink-0 rounded-full px-[10px] py-[6px] text-[12px] whitespace-nowrap"
+        th:classappend="${current ? 'bg-[#2563eb] text-white' : status == '출시 예정' ? 'border border-[#e5eaf1] bg-[#f8fafc] text-[#667085]' : 'bg-[#eaf2ff] text-[#2563eb]'}"
+        th:text="${status}">현재 플랜</span>
+</div>
 
 <li th:fragment="feature(label, icon, iconBg, badge)" class="flex w-full items-center gap-[10px]">
   <span class="flex size-[24px] shrink-0 items-center justify-center rounded-full" th:classappend="${iconBg}">

@@ -18,8 +18,15 @@
       </div>
 
       <div class="flex w-full flex-col gap-[16px]">
-        <section th:replace="~{:: card('이미지 목적', false, ~{:: chipSelect('purpose', '이미지 목적', ${ {'신메뉴 홍보', '할인·이벤트', '매장 분위기', '시즌·기념일'} }, ${s.purpose})})}"></section>
-        <section th:replace="~{:: card('주인공 상품', false, ~{:: chipSelect('product', '주인공 상품', ${productOptions}, ${s.product})})}"></section>
+        <!-- 이미지 목적: 1단계 목표 그대로 (읽기 전용, 서버도 목표로 저장) -->
+        <section th:replace="~{:: card('이미지 목적', false, ~{:: fixedValue('purpose', ${s.purpose}, '목표 설정에서 확정한 내용이에요')})}"></section>
+        <!-- 주인공 상품: 대상 메뉴가 하나면 고정, 여럿이면 그 안에서만 고른다 -->
+        <th:block th:if="${productOptions.size() <= 1}">
+          <section th:replace="~{:: card('주인공 상품', false, ~{:: fixedValue('product', ${s.product}, '목표 설정에서 고른 대상 메뉴예요')})}"></section>
+        </th:block>
+        <th:block th:if="${productOptions.size() > 1}">
+          <section th:replace="~{:: card('주인공 상품', false, ~{:: chipSelect('product', '주인공 상품', ${productOptions}, ${s.product})})}"></section>
+        </th:block>
 
         <section th:replace="~{:: card('이미지 스타일', true, ~{:: styleCards})}"></section>
 
@@ -54,7 +61,7 @@
               <label class="relative flex items-center">
                 <select th:name="|ratio_${i.index}|" th:aria-label="|${ch} 이미지 비율|" data-ratio
                         class="f-semibold appearance-none rounded-[8px] border border-[#d0d7e2] bg-white py-[9px] pr-[34px] pl-[12px] text-[13px] text-[#667085] outline-none focus:border-[#2563eb]">
-                  <option th:each="r : ${ {'4:5 세로 (추천)', '1:1 정사각', '9:16 세로', '16:9 가로'} }" th:value="${r}" th:text="${r}" th:selected="${s.ratios[ch] == r}"></option>
+                  <option th:each="r : ${ {'4:5 세로 (추천)', '1:1 정사각', '9:16 세로', '16:9 가로'} }" th:value="${r}" th:text="${r}" th:selected="${s.ratios.get(ch) == r}"></option>
                 </select>
                 <img alt="" th:src="@{/assets/aa826.svg}" class="pointer-events-none absolute right-[12px] size-[14px]">
               </label>
@@ -109,16 +116,13 @@
         </section>
       </div>
 
-      <!-- 이렇게 만들어요 (설정 요약) -->
+      <!-- 선택한 이미지 설정: 현재 선택을 바로 반영한다. 채널별 비율에 맞춘 도형(정사각·세로·가로) -->
       <section class="flex w-full flex-col gap-[18px] rounded-[18px] border border-[#e5eaf1] bg-white p-[22px] shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
         <div class="flex w-full items-center gap-[8px]">
           <span class="flex size-[34px] items-center justify-center rounded-[8px] bg-[#ddf8f3]"><img alt="" th:src="@{/assets/0a558.svg}" class="size-[18px]"></span>
-          <h2 class="f-bold text-[20px] text-[#172033]">이렇게 만들어요</h2>
+          <h2 class="f-bold text-[20px] text-[#172033]">선택한 이미지 설정</h2>
         </div>
-        <div class="flex h-[214px] w-full flex-col items-center justify-center gap-[12px] rounded-[18px] bg-gradient-to-b from-[#cff7ef] via-[#dcebff] via-[55%] to-[#bfd5ff]">
-          <span class="flex size-[52px] items-center justify-center rounded-[12px] bg-[rgba(255,255,255,0.8)]"><img alt="" th:src="@{/assets/2388d.svg}" class="size-[26px]"></span>
-          <p class="f-semibold w-[240px] text-center text-[13px] leading-[1.45] text-[#344054]">미리보기는 생성 후 확인할 수 있어요</p>
-        </div>
+        <div data-shape-list aria-live="polite" class="flex min-h-[240px] w-full flex-wrap items-end justify-center gap-[28px] rounded-[18px] bg-[#f7f9fc] px-[20px] py-[22px]"></div>
         <div class="flex w-full flex-col gap-[10px] text-[13px]">
           <div th:each="k : ${ { {'목적', 'purpose'}, {'상품', 'product'}, {'스타일', 'composition'}, {'분위기', 'mood'}, {'비율', 'ratio'} } }" class="flex w-full items-start justify-between">
             <p class="f-regular text-[#667085]" th:text="${k[0]}"></p>
@@ -162,7 +166,17 @@
   <span class="f-bold text-[11px] text-[#0f766e]">AI 추천</span>
 </span>
 
-<!-- 하나만 고르는 칩 + "직접 입력" -->
+<!-- 바꿀 수 없는 확정값 (값 + 짧은 안내) -->
+<div th:fragment="fixedValue(name, value, note)" class="flex w-full flex-wrap items-center gap-[10px]">
+  <input type="hidden" th:name="${name}" th:value="${value}" th:attr="data-summary-source=${name}">
+  <span class="f-bold flex items-center gap-[7px] rounded-full border border-[#2563eb] bg-[#eff5ff] px-[14px] py-[10px] text-[14px] text-[#1d4ed8]">
+    <svg viewBox="0 0 16 16" width="13" height="13" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="7" width="10" height="7" rx="1.5"/><path d="M5.5 7V5a2.5 2.5 0 0 1 5 0v2"/></svg>
+    <span th:text="${#strings.isEmpty(value) ? '-' : value}"></span>
+  </span>
+  <span class="f-regular text-[13px] text-[#667085]" th:text="${note}"></span>
+</div>
+
+<!-- 하나만 고르는 칩 + "직접 입력" (주인공 상품은 대상 메뉴 안에서만 고르므로 직접 입력 없음) -->
 <div th:fragment="chipSelect(name, label, options, value)" class="flex w-full flex-wrap items-start gap-[8px]" data-chip-select
      th:with="isCustom=${!#strings.isEmpty(value) and !options.contains(value)}">
   <input type="hidden" th:name="${name}" th:value="${value}" data-chip-value th:attr="data-summary-source=${name}">
@@ -172,6 +186,7 @@
     <img alt="" th:src="@{/assets/dcaf8.svg}" class="size-[13px]" data-chip-check th:hidden="${value != o}">
     <span th:text="${o}"></span>
   </button>
+  <th:block th:unless="${name == 'product'}">
   <button type="button" data-select-custom th:attr="aria-pressed=${isCustom}"
           class="flex items-center gap-[7px] rounded-full border px-[14px] py-[10px] text-[14px] whitespace-nowrap"
           th:classappend="${isCustom ? 'f-bold border-[#2563eb] bg-[#2563eb] text-white' : 'f-semibold border-[#e5eaf1] bg-[#f2f4f7] text-[#667085] hover:bg-[#e9edf2]'}">
@@ -180,6 +195,8 @@
   </button>
   <input hidden data-custom-input th:value="${isCustom ? value : ''}" th:aria-label="|${label} 직접 입력|"
          class="f-semibold h-[41px] w-[160px] rounded-full border border-[#2563eb] bg-white px-[14px] text-[14px] text-[#172033] outline-none">
+  </th:block>
+  <p th:if="${name == 'product'}" class="f-regular w-full text-[13px] text-[#667085]">목표 설정에서 고른 대상 메뉴 중에서 골라요</p>
 </div>
 
 <div th:fragment="styleCards" class="flex w-full items-start gap-[10px]" data-style-cards>
@@ -213,6 +230,35 @@
     btn.querySelector("[data-chip-check]").hidden = !on;
   };
 
+  /* 채널별 비율 도형: 180px 상자 안에 비율대로 (가로가 길면 가로형, 같으면 정사각형, 세로가 길면 세로형) */
+  const BOX = 180;
+  const drawShapes = (values) => {
+    const list = form.querySelector("[data-shape-list]");
+    list.replaceChildren(...Array.from(form.querySelectorAll("[data-ratio]")).map((sel) => {
+      const [w, h] = sel.value.split(" ")[0].split(":").map(Number);
+      const kind = w === h ? "정사각형" : w > h ? "가로형" : "세로형";
+      const fig = document.createElement("figure");
+      fig.className = "flex flex-col items-center gap-[10px]";
+      const shape = document.createElement("div");
+      shape.dataset.shape = kind;
+      shape.style.width = `${Math.round(w >= h ? BOX : (BOX * w) / h)}px`;
+      shape.style.height = `${Math.round(w >= h ? (BOX * h) / w : BOX)}px`;
+      shape.className = "flex flex-col items-center justify-center gap-[4px] overflow-hidden rounded-[12px] border-2 border-[#2563eb] bg-gradient-to-b from-[#ddf8f3] to-[#dcebff] p-[10px] text-center transition-all duration-200";
+      const title = document.createElement("span");
+      title.className = "f-bold line-clamp-2 text-[14px] text-[#172033]";
+      title.textContent = values.product || "-";
+      const sub = document.createElement("span");
+      sub.className = "f-medium line-clamp-2 text-[12px] text-[#475569]";
+      sub.textContent = [values.composition, values.mood].filter(Boolean).join(" · ");
+      shape.append(title, sub);
+      const cap = document.createElement("figcaption");
+      cap.className = "f-semibold text-center text-[13px] text-[#344054]";
+      cap.textContent = `${sel.closest("div").querySelector("p").textContent.trim()} · ${w}:${h} ${kind}`;
+      fig.append(shape, cap);
+      return fig;
+    }));
+  };
+
   /* 요약 */
   const summary = () => {
     const val = (k) => (form.querySelector(`[data-summary-source="${k}"]`) || {}).value || "";
@@ -220,6 +266,7 @@
     const values = { purpose: val("purpose"), product: val("product"), composition: val("composition"), mood: val("mood"), ratio };
     Object.entries(values).forEach(([k, v]) => (form.querySelector(`[data-summary="${k}"]`).textContent = v || "-"));
     form.querySelector("[data-summary-line]").textContent = Object.values(values).filter(Boolean).join(" · ");
+    drawShapes(values);
     form.querySelector("[data-next-button]").disabled = !(values.composition && values.mood);
   };
 
@@ -231,15 +278,18 @@
     const select = (value, customValue) => {
       hidden.value = value;
       group.querySelectorAll("[data-select-chip]").forEach((c) => setChip(c, c.dataset.value === value));
-      setChip(custom, !!customValue);
-      custom.querySelector("[data-custom-label]").textContent = customValue || "직접 입력";
+      if (custom) {
+        setChip(custom, !!customValue);
+        custom.querySelector("[data-custom-label]").textContent = customValue || "직접 입력";
+      }
       summary();
     };
     group.addEventListener("click", (e) => {
       const chip = e.target.closest("[data-select-chip]");
       if (chip) select(chip.dataset.value, null);
-      if (e.target.closest("[data-select-custom]")) { custom.hidden = true; input.hidden = false; input.focus(); }
+      if (custom && e.target.closest("[data-select-custom]")) { custom.hidden = true; input.hidden = false; input.focus(); }
     });
+    if (!custom) return;
     const commit = () => {
       input.hidden = true;
       custom.hidden = false;

@@ -5,7 +5,7 @@
 <body>
 <th:block th:fragment="content">
 <form id="step-form" method="post" th:action="@{/campaigns/new/4}" class="flex flex-1 flex-col" data-compare-form
-      th:with="note=${draft.content.customChannelNote}, hasDrafts=${!draft.drafts.isEmpty()}">
+      th:with="note=${draft.content.customChannelNote}, hasDrafts=${!draft.drafts.isEmpty()}, imageOn=${draft.content.imageOn}, hashtagOn=${draft.content.hashtagOn}">
   <input type="hidden" name="selectedKeys" th:value="${#strings.listJoin(draft.selectedDraftKeys, ',')}" data-selected>
 
   <div class="flex flex-1 flex-col items-center gap-[18px] px-[70px] pt-[26px] pb-[20px]">
@@ -24,10 +24,11 @@
 
     <div th:if="${hasDrafts}" class="flex w-full max-w-[1000px] items-start gap-[24px]">
       <article th:each="d : ${draft.drafts}" data-draft-card th:attr="data-key=${d.key}"
-               class="flex h-[536px] min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] max-xl:h-auto max-xl:min-h-[536px] border-2 border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]">
-        <div class="relative h-[228px] w-full shrink-0 bg-[#eef1f5]">
+               class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border-2 border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]"
+               th:classappend="${imageOn ? 'h-[536px] max-xl:h-auto max-xl:min-h-[536px]' : 'min-h-[300px]'}">
+        <div class="relative w-full shrink-0" th:classappend="${imageOn ? 'h-[228px] bg-[#eef1f5]' : 'h-[64px] bg-[#f7f9fc]'}">
           <img data-draft-image th:alt="|시안 ${d.key} 광고 이미지|" th:src="${d.imageUrl}" th:hidden="${#strings.isEmpty(d.imageUrl)}" class="absolute inset-0 size-full object-cover">
-          <div class="absolute inset-0 bg-gradient-to-b from-[rgba(23,32,51,0.04)] to-[rgba(23,32,51,0.2)]"></div>
+          <div th:if="${imageOn}" class="absolute inset-0 bg-gradient-to-b from-[rgba(23,32,51,0.04)] to-[rgba(23,32,51,0.2)]"></div>
           <span class="f-bold absolute top-[16px] left-[16px] rounded-full bg-white px-[12px] py-[7px] text-[14px] text-[#172033] shadow-[0px_3px_10px_0px_rgba(16,24,40,0.1)]" th:text="|시안 ${d.key}|"></span>
           <span data-selected-mark hidden class="absolute top-[16px] right-[60px] size-[30px]" aria-label="선택됨">
             <span class="absolute inset-[-16.67%_-26.67%_-36.67%_-26.67%]"><img alt="" th:src="@{/assets/80cca.svg}" class="block size-full max-w-none"></span>
@@ -91,7 +92,7 @@
     </div>
 
     <div class="flex min-h-0 w-full flex-1 items-start gap-[24px] overflow-y-auto">
-      <div class="flex w-[420px] shrink-0 flex-col gap-[12px]">
+      <div class="flex w-[420px] shrink-0 flex-col gap-[12px]" th:classappend="${draft.content.imageOn ? '' : 'hidden'}">
         <div class="relative h-[320px] w-full overflow-hidden rounded-[16px] bg-[#eef1f5]">
           <img data-edit-image alt="" class="size-full rounded-[16px] object-cover">
           <div data-image-busy hidden class="absolute inset-0 flex items-center justify-center bg-white/60">
@@ -123,8 +124,8 @@
           </div>
         </div>
         <div class="flex w-full flex-col gap-[10px]">
-          <p class="f-bold text-[14px] text-[#172033]">해시태그</p>
-          <div class="flex w-full flex-wrap items-start gap-[8px]" data-edit-tags>
+          <p class="f-bold text-[14px] text-[#172033]" th:classappend="${draft.content.hashtagOn ? '' : 'hidden'}">해시태그</p>
+          <div class="flex w-full flex-wrap items-start gap-[8px]" data-edit-tags th:classappend="${draft.content.hashtagOn ? '' : 'hidden'}">
             <button type="button" data-tag-add class="f-bold flex items-center rounded-full border border-[#2563eb] bg-[#eff5ff] px-[12px] py-[8px] text-[13px] whitespace-nowrap text-[#2563eb]">+ 해시태그 추가</button>
             <input hidden data-tag-input placeholder="#해시태그" aria-label="해시태그 입력"
                    class="f-semibold h-[35px] w-[140px] rounded-full border border-[#2563eb] bg-white px-[12px] text-[13px] outline-none">

@@ -16,7 +16,7 @@
       <nav aria-label="랜딩 메뉴" class="hidden items-center gap-[32px] text-[15px] font-medium text-white group-data-[solid]:text-[#172033] md:flex">
         <!-- 기능: 화면 미리보기의 카드 흐름(B-1) 가운데로 이동 (스크립트 data-nav-flow) -->
         <a href="#screens" data-nav-flow class="nav-link">기능</a>
-        <a href="#pricing" class="nav-link">가격</a>
+        <a href="#pricing" class="nav-link">요금제</a>
         <!-- 도움말: 푸터의 도움말과 같은 팝업 -->
         <button type="button" data-modal-open="info-help" class="nav-link">도움말</button>
       </nav>
@@ -66,15 +66,12 @@
   <div data-hero-fade data-hero-content class="relative flex flex-col items-center px-[16px] pt-[96px] transition-opacity data-[faded]:pointer-events-none data-[faded]:opacity-0 pb-[56px] md:px-[40px] md:pt-[112px]">
     <p class="flex items-center gap-[8px] rounded-full border border-white/25 bg-white/15 px-[14px] py-[8px] text-[14px] font-semibold text-white backdrop-blur-[6px]">
       <span class="size-[8px] rounded-full bg-white" aria-hidden="true"></span>
-      <span th:text="${season.phrase()}">11월 가을은 BizGent와 함께해요</span>
+      <span th:text="${season.phrase()}">11월은 BizGent와 함께</span>
     </p>
     <h1 class="mt-[16px] text-balance text-[32px] leading-[1.25] font-extrabold text-white md:text-[56px]">
-      매장 마케팅을, <span class="text-brand-sky">AI</span>가 기획하다
+      우리 가게 마케팅, <span class="text-brand-sky">AI</span>가 기획하다
     </h1>
-    <p class="mt-[14px] max-w-[600px] text-[16px] leading-[1.6] font-normal text-white/85 md:text-[18px]">
-      가게 정보와 홍보 목표만 고르면 AI가 홍보 글과 이미지를 만들어 드려요.<br class="hidden md:inline">
-      올린 뒤엔 매출로 효과까지 알려 드려요.
-    </p>
+    
     <!-- 로그인 상태면 홈으로 가기 / 매장 정보 관리의 대표 이미지 만들기 팝업으로 바로 간다 -->
     <div class="mt-[32px] flex w-full flex-col items-center justify-center gap-[12px] sm:w-auto sm:flex-row">
       <th:block th:if="${me == null}">
@@ -105,9 +102,9 @@
    JS가 data-on을 붙이면 400svh 안에서 화면을 고정하고, 스크롤에 맞춰 단어를 채우고 화면을 흐림↔선명으로 바꾼다 (app.css).
  -->
  <section data-story class="bg-[#0B1B3F]">
-  <p class="sr-only">어려운 마케팅, 아직도 시간과 노력을 쏟고 계신가요? 소상공인 사장님을 위한 AI 마케팅 에이전트, BizGent가 함께할게요.
-    홍보 기획부터 글·이미지 제작까지, 캠페인 준비를 대신해 드려요. 목표와 원하는 점만 고르면, 캠페인 하나가 뚝딱.
-    게시한 뒤에는 매출로 성과를 분석하고, 다음 캠페인의 개선 방향까지. 마케팅의 시작과 끝, BizGent가 이끌어 드려요.</p>
+  <p class="sr-only">시간과 노력이 많이 드는 마케팅, 혼자 챙기기 벅차시지 않나요? 소상공인 사장님을 위한 AI 마케팅 에이전트, BizGent가 함께합니다.
+    홍보 기획부터 글·이미지 제작까지, 캠페인 준비를 대신해 드려요. <br>목표와 원하는 점만 고르면, 캠페인 하나가 뚝딱.
+    게시한 뒤에는 매출로 성과를 분석하고, 다음 캠페인의 개선 방향까지. <br> 마케팅의 시작과 끝, BizGent가 이끌어 드려요.</p>
   <div data-story-stage>
    <th:block th:each="n : ${ {1, 2, 3} }" th:with="bg=${'story-' + n + '.jpg'}">
     <div data-story-screen class="relative flex min-h-[70svh] items-center justify-center overflow-hidden px-[16px] py-[96px]">
@@ -120,8 +117,8 @@
       <div data-story-text aria-hidden="true" class="relative max-w-[1000px] text-center break-keep text-white">
         <th:block th:switch="${n}">
           <th:block th:case="1">
-            <p class="story-line text-[28px] leading-[1.4] md:text-[48px]">어려운 마케팅, 아직도 <b>시간과 노력</b>을 쏟고 계신가요?</p>
-            <p class="story-line mt-[20px] text-[24px] leading-[1.5] md:text-[41px]">소상공인 사장님을 위한 <b>AI 마케팅 에이전트, <em data-brand class="not-italic text-brand-sky">BizGent</em></b>가 함께할게요.</p>
+            <p class="story-line text-[28px] leading-[1.4] md:text-[48px]"><b>시간과 노력</b>이 많이 드는 마케팅, 혼자 챙기기 벅차시지 않나요?</p>
+            <p class="story-line mt-[20px] text-[24px] leading-[1.5] md:text-[41px]">소상공인 사장님을 위한 <b>AI 마케팅 에이전트,</b><br><b><em data-brand class="not-italic text-brand-sky">BizGent</em></b>가 함께합니다.</p>
           </th:block>
           <th:block th:case="2">
             <p class="story-line text-[28px] leading-[1.4] md:text-[48px]"><b>홍보 기획부터 글·이미지 제작까지</b>, 캠페인 준비를 대신해 드려요.</p>
@@ -129,7 +126,7 @@
           </th:block>
           <th:block th:case="3">
             <p class="story-line text-[28px] leading-[1.4] md:text-[48px]">게시한 뒤에는 매출로 <b>성과를 분석</b>하고, 다음 캠페인의 <b>개선 방향</b>까지.</p>
-            <p class="story-line mt-[20px] text-[24px] leading-[1.5] md:text-[41px]"><b>마케팅의 시작과 끝</b>, <em data-brand class="not-italic text-brand-sky">BizGent</em>가 이끌어 드려요.</p>
+            <p class="story-line mt-[20px] text-[24px] leading-[1.5] md:text-[41px]"><b>마케팅의 시작과 끝</b>, <em data-brand class="not-italic text-brand-sky"><b>BizGent</b></em>가 이끌어 드려요.</p>
           </th:block>
         </th:block>
       </div>

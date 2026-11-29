@@ -33,7 +33,7 @@
     <svg th:replace="~{fragments/common :: icon('bell', 16, 1.8)}"></svg>알림 설정</button>
   <button type="button" role="menuitem" data-settings-close data-modal-open="info-help" th:class="${item}">
     <svg th:replace="~{fragments/common :: icon('send', 16, 1.8)}"></svg>도움말 및 피드백</button>
-  <a role="menuitem" th:href="@{/subscription}" th:class="${item}">
+  <a role="menuitem" th:href="@{/subscription#billing}" th:class="${item}">
     <svg th:replace="~{fragments/common :: icon('ticket', 16, 1.8)}"></svg>결제 관리</a>
   <div class="relative" data-settings-sub-area>
     <button type="button" role="menuitem" aria-haspopup="menu" aria-expanded="false" data-settings-sub-toggle th:class="${item}">
@@ -99,7 +99,7 @@
     <div class="flex w-full items-start justify-between gap-[12px]">
       <div class="flex flex-col gap-[6px]">
         <h2 id="notification-settings-title" class="f-bold text-[24px] text-[#172033]">알림 설정</h2>
-        <p class="f-regular text-[14px] text-[#667085]">BizGent 안의 알림 목록으로 받는 알림만 있어요. 바꾸면 바로 저장돼요.</p>
+        <p class="f-regular text-[14px] leading-[1.55] text-[#667085]">설정은 바꾸면 바로 저장돼요. 이메일 알림이 제공되면, 켜 둔 알림을 가입하신 이메일 주소로 보내드려요.</p>
       </div>
       <button type="button" data-modal-close aria-label="닫기" class="flex size-[36px] shrink-0 items-center justify-center rounded-full border border-[#e5eaf1] bg-[#f7f9fc] hover:bg-[#eef1f5]">
         <img alt="" th:src="@{/assets/d0027.svg}" class="size-[18px]">
@@ -122,11 +122,15 @@
   </section>
 </div>
 
-<!-- 계정 관리 모달 -->
+<!--
+  계정 관리 모달 (개인설정): 계정 정보를 행으로 보여 준다. 행 본문을 눌러도 확인 상태 그대로이고,
+  [편집]을 눌렀을 때만 그 행의 입력란과 저장/취소가 열린다. 저장은 POST /account (이름 필수, 연락처는 숫자와 -만).
+  매장명·업종·주소는 매장 정보 관리에서 바꾼다.
+-->
 <div th:fragment="accountModal" id="account-modal" data-modal data-backdrop-close role="presentation" hidden
      class="fixed inset-0 z-50 flex items-center justify-center bg-[rgba(23,32,51,0.4)]">
-  <form method="post" th:action="@{/account}" role="dialog" aria-modal="true" aria-labelledby="account-title" data-account-form
-        class="flex max-h-[calc(100vh-32px)] w-[480px] max-w-[calc(100vw-32px)] flex-col gap-[20px] rounded-[20px] border border-[#e5eaf1] bg-white p-[24px] drop-shadow-[0px_18px_20px_rgba(16,24,40,0.1)]">
+  <section role="dialog" aria-modal="true" aria-labelledby="account-title" data-account
+           class="flex max-h-[calc(100vh-32px)] w-[520px] max-w-[calc(100vw-32px)] flex-col gap-[18px] rounded-[20px] border border-[#e5eaf1] bg-white p-[24px] drop-shadow-[0px_18px_20px_rgba(16,24,40,0.1)]">
     <div class="flex w-full items-center justify-between">
       <h2 id="account-title" class="f-bold text-[24px] text-[#172033]">계정 관리</h2>
       <button type="button" data-modal-close aria-label="닫기" class="flex size-[36px] items-center justify-center rounded-full border border-[#e5eaf1] bg-[#f7f9fc] hover:bg-[#eef1f5]">
@@ -135,84 +139,132 @@
     </div>
 
     <div class="flex min-h-0 flex-1 flex-col gap-[16px] overflow-y-auto">
-      <label class="flex w-full flex-col gap-[8px]">
-        <span class="f-semibold text-[14px] text-[#172033]">이름</span>
-        <input name="memberName" th:value="${me.memberName}" placeholder="이름을 입력해주세요" data-account-name
-               class="f-regular h-[46px] w-full rounded-[12px] border border-[#d5dce7] bg-white px-[14px] text-[15px] text-[#172033] outline-none placeholder:text-[#98a2b3] focus:border-[#2563eb]">
-      </label>
-      <label class="flex w-full flex-col gap-[8px]">
-        <span class="f-semibold text-[14px] text-[#172033]">이메일</span>
-        <input th:value="${me.email}" readonly
-               class="f-regular h-[46px] w-full rounded-[12px] border border-[#d5dce7] bg-[#f7f9fc] px-[14px] text-[15px] text-[#667085] outline-none">
-      </label>
-      <label class="flex w-full flex-col gap-[8px]">
-        <span class="flex items-center gap-[6px]">
-          <span class="f-semibold text-[14px] text-[#172033]">연락처</span>
-          <span class="f-regular text-[12px] text-[#98a2b3]">선택</span>
-        </span>
-        <input name="phone" th:value="${me.phone}" inputmode="tel" placeholder="예: 010-1234-5678" data-digits-dash
-               class="f-regular h-[46px] w-full rounded-[12px] border border-[#d5dce7] bg-white px-[14px] text-[15px] text-[#172033] outline-none placeholder:text-[#98a2b3] focus:border-[#2563eb]">
-      </label>
+      <div class="flex flex-col gap-[8px]">
+        <h3 class="f-bold text-[14px] text-[#667085]">계정 정보</h3>
+        <ul class="flex flex-col divide-y divide-[#eef1f5] rounded-[14px] border border-[#e5eaf1]">
+          <li data-account-row data-field="memberName" th:attr="data-current=${me.memberName}" class="flex flex-col gap-[6px] px-[16px] py-[12px]">
+            <div class="flex min-h-[38px] items-center gap-[12px]">
+              <span class="f-medium w-[64px] shrink-0 text-[14px] text-[#667085]">이름</span>
+              <span data-account-value data-empty="-" class="f-semibold min-w-0 flex-1 truncate text-[15px]"
+                    th:classappend="${#strings.isEmpty(me.memberName) ? 'text-[#98a2b3]' : 'text-[#172033]'}"
+                    th:text="${#strings.isEmpty(me.memberName) ? '-' : me.memberName}"></span>
+              <input data-account-input hidden aria-label="이름" maxlength="50" placeholder="이름을 입력해주세요" class="f-regular h-[38px] min-w-0 flex-1 rounded-[10px] border border-[#2563eb] bg-white px-[12px] text-[15px] text-[#172033] outline-none placeholder:text-[#98a2b3]">
+              <button type="button" data-account-edit aria-label="이름 편집" class="f-semibold shrink-0 rounded-full border border-[#d0d7e2] px-[12px] py-[5px] text-[13px] text-[#344054] hover:bg-[#f7f9fc]">편집</button>
+              <span data-account-actions hidden class="flex shrink-0 gap-[6px]">
+                <button type="button" data-account-cancel class="f-bold h-[34px] rounded-full border border-[#d0d7e2] bg-white px-[14px] text-[13px] text-[#667085] hover:bg-[#f7f9fc]">취소</button>
+                <button type="button" data-account-save class="f-bold h-[34px] rounded-full bg-[#2563eb] px-[14px] text-[13px] text-white hover:bg-[#1d4ed8] disabled:opacity-40">저장</button>
+              </span>
+            </div>
+            <p data-account-error role="alert" hidden class="f-medium pl-[76px] text-[13px] text-[#ef4444]"></p>
+          </li>
+          <!-- 이메일: 로그인 아이디라 바꿀 수 없다 -->
+          <li class="flex items-center gap-[12px] px-[16px] py-[14px]">
+            <span class="f-medium w-[64px] shrink-0 text-[14px] text-[#667085]">이메일</span>
+            <span class="f-semibold min-w-0 flex-1 truncate text-[15px] text-[#172033]" th:text="${me.email}">demo@bizgent.kr</span>
+            <span class="f-medium shrink-0 rounded-full bg-[#f2f4f7] px-[10px] py-[5px] text-[12px] text-[#667085]">변경 불가</span>
+          </li>
+          <li data-account-row data-field="phone" th:attr="data-current=${me.phone}" class="flex flex-col gap-[6px] px-[16px] py-[12px]">
+            <div class="flex min-h-[38px] items-center gap-[12px]">
+              <span class="f-medium w-[64px] shrink-0 text-[14px] text-[#667085]">연락처</span>
+              <span data-account-value data-empty="등록하지 않았어요 (선택)" class="f-semibold min-w-0 flex-1 truncate text-[15px]"
+                    th:classappend="${#strings.isEmpty(me.phone) ? 'text-[#98a2b3]' : 'text-[#172033]'}"
+                    th:text="${#strings.isEmpty(me.phone) ? '등록하지 않았어요 (선택)' : me.phone}"></span>
+              <input data-account-input hidden aria-label="연락처" maxlength="20" inputmode="tel" placeholder="예: 010-1234-5678" data-digits-dash class="f-regular h-[38px] min-w-0 flex-1 rounded-[10px] border border-[#2563eb] bg-white px-[12px] text-[15px] text-[#172033] outline-none placeholder:text-[#98a2b3]">
+              <button type="button" data-account-edit aria-label="연락처 편집" class="f-semibold shrink-0 rounded-full border border-[#d0d7e2] px-[12px] py-[5px] text-[13px] text-[#344054] hover:bg-[#f7f9fc]">편집</button>
+              <span data-account-actions hidden class="flex shrink-0 gap-[6px]">
+                <button type="button" data-account-cancel class="f-bold h-[34px] rounded-full border border-[#d0d7e2] bg-white px-[14px] text-[13px] text-[#667085] hover:bg-[#f7f9fc]">취소</button>
+                <button type="button" data-account-save class="f-bold h-[34px] rounded-full bg-[#2563eb] px-[14px] text-[13px] text-white hover:bg-[#1d4ed8] disabled:opacity-40">저장</button>
+              </span>
+            </div>
+            <p data-account-error role="alert" hidden class="f-medium pl-[76px] text-[13px] text-[#ef4444]"></p>
+          </li>
+        </ul>
+      </div>
 
-      <button type="button" data-pw-open
-              class="f-bold flex h-[44px] w-fit items-center rounded-full border border-[#2563eb] bg-white px-[20px] text-[15px] text-[#2563eb] hover:bg-[#eaf2ff]">비밀번호 변경</button>
-      <div data-pw-box hidden class="flex flex-col gap-[12px] rounded-[16px] border border-[#e5eaf1] bg-[#fbfcfe] p-[16px]">
+      <div class="flex flex-col gap-[8px]">
         <div class="flex items-center justify-between">
-          <p class="f-bold text-[15px] text-[#172033]">비밀번호 변경</p>
-          <button type="button" data-pw-close class="f-semibold text-[13px] text-[#667085] hover:underline">접기</button>
+          <h3 class="f-bold text-[14px] text-[#667085]">매장 정보</h3>
+          <a th:href="@{/store}" class="f-semibold text-[13px] text-[#2563eb] hover:underline">매장 정보에서 수정</a>
         </div>
-        <label class="flex w-full flex-col gap-[8px]">
-          <span class="f-semibold text-[14px] text-[#172033]">현재 비밀번호</span>
-          <input type="password" name="currentPassword" data-pw
-                 class="f-regular h-[46px] w-full rounded-[12px] border border-[#d5dce7] bg-white px-[14px] text-[15px] text-[#172033] outline-none focus:border-[#2563eb]">
-        </label>
-        <label class="flex w-full flex-col gap-[8px]">
-          <span class="f-semibold text-[14px] text-[#172033]">새 비밀번호</span>
-          <input type="password" name="newPassword" data-pw
-                 class="f-regular h-[46px] w-full rounded-[12px] border border-[#d5dce7] bg-white px-[14px] text-[15px] text-[#172033] outline-none focus:border-[#2563eb]">
-        </label>
-        <label class="flex w-full flex-col gap-[8px]">
-          <span class="f-semibold text-[14px] text-[#172033]">새 비밀번호 확인</span>
-          <input type="password" data-pw data-pw-confirm
-                 class="f-regular h-[46px] w-full rounded-[12px] border border-[#d5dce7] bg-white px-[14px] text-[15px] text-[#172033] outline-none focus:border-[#2563eb]">
-        </label>
-        <p data-pw-mismatch hidden class="f-medium text-[13px] text-[#ef4444]">새 비밀번호가 일치하지 않아요</p>
+        <ul class="flex flex-col divide-y divide-[#eef1f5] rounded-[14px] border border-[#e5eaf1]">
+          <li th:each="row : ${ { {'매장명', store?.storeName}, {'업종', store?.category}, {'주소', store?.address} } }" class="flex items-center gap-[12px] px-[16px] py-[14px]">
+            <span class="f-medium w-[64px] shrink-0 text-[14px] text-[#667085]" th:text="${row[0]}">매장명</span>
+            <span class="f-semibold min-w-0 flex-1 truncate text-[15px] text-[#172033]" th:text="${#strings.isEmpty(row[1]) ? '-' : row[1]}"></span>
+          </li>
+        </ul>
       </div>
     </div>
 
-    <div class="flex w-full items-center justify-between border-t border-[#e5eaf1] pt-[16px]">
+    <div class="flex w-full items-center justify-between border-t border-[#e5e7eb] pt-[14px]">
       <button type="submit" form="withdraw-form" class="f-regular text-[13px] text-[#98a2b3] underline-offset-2 hover:underline">회원 탈퇴</button>
-      <div class="flex gap-[10px]">
-        <button type="button" data-modal-close class="f-bold flex h-[44px] items-center rounded-full border border-[#d0d7e2] bg-white px-[20px] text-[15px] text-[#667085] hover:bg-[#f7f9fc]">취소</button>
-        <button type="submit" data-account-save class="f-bold flex h-[44px] items-center rounded-full border border-[#2563eb] bg-[#2563eb] px-[24px] text-[15px] text-white hover:bg-[#1d4ed8] disabled:opacity-40 disabled:hover:bg-[#2563eb]">저장하기</button>
-      </div>
+      <button type="button" data-modal-close class="f-bold flex h-[40px] items-center rounded-full border border-[#d0d7e2] bg-white px-[18px] text-[14px] text-[#667085] hover:bg-[#f7f9fc]">닫기</button>
     </div>
-  </form>
+  </section>
   <script>
     (() => {
-      const form = document.querySelector("[data-account-form]");
-      const box = form.querySelector("[data-pw-box]");
-      const openBtn = form.querySelector("[data-pw-open]");
-      const pw = () => Array.from(form.querySelectorAll("[data-pw]")).map((i) => i.value);
-      const validate = () => {
-        const [current, next, confirm] = pw();
-        const open = !box.hidden;
-        const mismatch = open && confirm !== "" && next !== confirm;
-        const incomplete = open && (current || next || confirm) && (!current || !next || next !== confirm);
-        form.querySelector("[data-pw-mismatch]").hidden = !mismatch;
-        form.querySelector("[data-pw-confirm]").classList.toggle("border-[#ef4444]", mismatch);
-        form.querySelector("[data-account-save]").disabled = form.querySelector("[data-account-name]").value.trim() === "" || incomplete;
+      // 행 편집: 값이 있던 자리가 입력란으로 바뀌고, 저장하면 팝업을 연 채로 새 값을 보여 준다. 실패하면 편집 상태와 입력값을 유지한다.
+      const root = document.querySelector("[data-account]");
+      const rows = [...root.querySelectorAll("[data-account-row]")];
+      const q = (row, sel) => row.querySelector(sel);
+      const showValue = (row) => {
+        const v = row.dataset.current || "";
+        const span = q(row, "[data-account-value]");
+        span.textContent = v || span.dataset.empty;
+        span.classList.toggle("text-[#98a2b3]", !v);
+        span.classList.toggle("text-[#172033]", !!v);
       };
-      openBtn.addEventListener("click", () => { box.hidden = false; openBtn.hidden = true; validate(); });
-      form.querySelector("[data-pw-close]").addEventListener("click", () => {
-        box.hidden = true; openBtn.hidden = false;
-        form.querySelectorAll("[data-pw]").forEach((i) => (i.value = ""));
-        validate();
+      const setEditing = (row, on) => {
+        q(row, "[data-account-value]").hidden = on;
+        q(row, "[data-account-input]").hidden = !on;
+        q(row, "[data-account-edit]").hidden = on;
+        q(row, "[data-account-actions]").hidden = !on;
+        if (!on) q(row, "[data-account-error]").hidden = true;
+      };
+      const cancel = (row) => { setEditing(row, false); showValue(row); };
+      const error = (row, message) => { const p = q(row, "[data-account-error]"); p.textContent = message; p.hidden = !message; };
+
+      rows.forEach((row) => {
+        const input = q(row, "[data-account-input]");
+        const save = q(row, "[data-account-save]");
+        q(row, "[data-account-edit]").addEventListener("click", () => {
+          rows.forEach((r) => r !== row && cancel(r)); // 한 번에 한 행만 편집
+          input.value = row.dataset.current || "";
+          setEditing(row, true);
+          save.disabled = false;
+          input.focus();
+          input.select();
+        });
+        q(row, "[data-account-cancel]").addEventListener("click", () => cancel(row));
+        input.addEventListener("input", () => {
+          if (input.matches("[data-digits-dash]")) input.value = input.value.replace(/[^0-9-]/g, "");
+          const blank = row.dataset.field === "memberName" && !input.value.trim();
+          error(row, blank ? "이름을 입력해주세요" : "");
+          save.disabled = blank;
+        });
+        input.addEventListener("keydown", (e) => {
+          if (e.isComposing) return;
+          if (e.key === "Enter") { e.preventDefault(); save.click(); }
+          if (e.key === "Escape") { e.preventDefault(); e.stopPropagation(); cancel(row); }
+        });
+        save.addEventListener("click", async () => {
+          if (save.disabled) return;
+          const body = Object.fromEntries(rows.map((r) => [r.dataset.field, r.dataset.current || ""]));
+          body[row.dataset.field] = input.value.trim();
+          save.disabled = true;
+          try {
+            const saved = await BG.postJson("/api/account", body);
+            rows.forEach((r) => { r.dataset.current = saved[r.dataset.field] || ""; showValue(r); });
+            setEditing(row, false);
+            BG.toast("계정 정보가 저장되었어요");
+          } catch (e) {
+            error(row, e.message || "저장하지 못했어요. 다시 시도해 주세요");
+            save.disabled = false;
+            input.focus();
+          }
+        });
       });
-      form.addEventListener("input", (e) => {
-        if (e.target.matches("[data-digits-dash]")) e.target.value = e.target.value.replace(/[^0-9-]/g, "");
-        validate();
-      });
+      // 팝업을 닫으면 저장하지 않은 편집은 버린다 (저장된 값은 그대로)
+      document.getElementById("account-modal").addEventListener("modal:close", () => rows.forEach(cancel));
     })();
   </script>
   <!-- 계정 카드 폼 안에 폼을 둘 수 없어 따로 두고, 탈퇴 버튼이 form 속성으로 제출한다. -->
