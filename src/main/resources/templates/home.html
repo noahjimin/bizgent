@@ -4,16 +4,13 @@
       th:replace="~{layout/app :: layout('홈', 'home', ~{::content}, ~{})}">
 <body>
 <th:block th:fragment="content">
-<div class="pd-scope relative min-h-full bg-[#f8fafc]">
-  <!-- 파랑 → 민트 배경이 페이지 배경으로 자연스럽게 사라진다 -->
-  <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 top-0 h-[460px]"
-       style="background-image: linear-gradient(180deg, rgba(248,250,252,0) 45%, #f8fafc 100%), linear-gradient(90deg, #dbeafe 0%, #ccfbf1 100%)"></div>
+<div class="pd-scope relative min-h-full bg-white">
 
   <!-- 홈 전용 패널 (왼쪽 메뉴 옆): 작성 중 캠페인 → 매출 데이터 올리기 → 이번 달 남은 캠페인 → 최근 매출 요약.
        1280px 미만에서는 처음에 접어 둔다. -->
   <div class="relative flex min-h-full">
   <!-- 1024px 미만: 본문 왼쪽에 64px 자리만 두고, 펼치면 본문 위에 겹쳐 뜬다 -->
-  <aside data-home-panel aria-label="내 작업" class="sticky top-0 z-10 flex h-[var(--app-card-h)] w-[300px] shrink-0 flex-col border-r border-[#e5eaf1] bg-[#eaf0f8] backdrop-blur-sm max-lg:fixed max-lg:left-[76px] max-lg:z-30 max-lg:bg-[#eaf0f8] max-lg:shadow-[8px_0_24px_rgba(15,23,42,0.10)]">
+  <aside data-home-panel aria-label="내 작업" class="sticky top-0 z-10 flex h-[var(--app-card-h)] w-[300px] shrink-0 flex-col border-r border-[#e5eaf1] bg-[#f6f8fb] max-lg:fixed max-lg:left-[var(--rail-w)] max-lg:z-30 max-lg:bg-[#f6f8fb] max-lg:shadow-[8px_0_24px_rgba(15,23,42,0.10)]">
     <div class="flex h-[64px] shrink-0 items-center justify-between gap-[8px] px-[16px]">
       <h2 data-panel-body class="text-[16px] font-bold text-[#172033]">내 작업</h2>
       <button type="button" data-panel-toggle aria-expanded="true" aria-controls="home-panel-body" aria-label="내 작업 패널 접기"
@@ -57,18 +54,6 @@
          class="flex h-[38px] shrink-0 items-center rounded-[12px] bg-[#2563eb] px-[16px] text-[14px] font-bold text-white hover:bg-[#1d4ed8]">지금 채우기</a>
     </div>
     <section class="relative flex flex-col items-center pt-[28px]" aria-label="새 캠페인 만들기">
-      <!-- 장식: 연한 동심원·점 격자(정적) + 흐린 원과 작은 도형(천천히 떠다님). 화면 읽기 프로그램에는 숨긴다 -->
-      <div aria-hidden="true" class="pointer-events-none absolute inset-x-0 -top-[24px] h-[400px] overflow-hidden">
-        <div class="absolute inset-0 [background-image:radial-gradient(rgba(37,99,235,0.16)_1.2px,transparent_1.2px)] [background-size:22px_22px] [mask-image:linear-gradient(180deg,#000_0%,transparent_80%)]"></div>
-        <span th:each="r : ${ {340, 520, 700} }" class="absolute top-[190px] left-1/2 -translate-x-1/2 -translate-y-1/2 rounded-full border border-[rgba(37,99,235,0.09)]"
-              th:style="|width:${r}px;height:${r}px|"></span>
-        <span class="home-float absolute top-[40px] left-[6%] size-[200px] rounded-full bg-[#93c5fd]/30 blur-3xl"></span>
-        <span class="home-float home-float-slow absolute top-[150px] right-[5%] size-[220px] rounded-full bg-[#5eead4]/30 blur-3xl"></span>
-        <span class="home-float absolute top-[96px] left-[15%] size-[22px] rotate-12 rounded-[7px] bg-[#2563eb]/15"></span>
-        <span class="home-float home-float-slow absolute top-[230px] left-[22%] size-[10px] rounded-full bg-[#14b8a6]/35"></span>
-        <span class="home-float home-float-slow absolute top-[70px] right-[17%] size-[14px] rounded-full bg-[#2563eb]/25"></span>
-        <span class="home-float absolute top-[260px] right-[13%] size-[26px] -rotate-12 rounded-[8px] border-2 border-[#14b8a6]/30"></span>
-      </div>
 
       <button type="button" data-subscribe
               class="absolute top-0 right-0 z-10 flex h-[34px] items-center gap-[6px] rounded-full bg-white px-[14px] text-[13px] font-semibold text-[#172033] shadow-[0_4px_20px_rgba(15,23,42,0.06)] transition duration-150 hover:-translate-y-[1px] hover:text-[#2563eb]">
@@ -198,7 +183,7 @@
   </div>
   <script>
     (() => {
-      // 접힘: 패널 내용은 숨기고 버튼만 남긴다. 1280px 미만은 처음에 접는다 (이 화면 안에서만 기억).
+      // 접힘: 패널 내용은 숨기고 버튼만 남긴다. 1280px 미만은 처음에 접는다.
       const panel = document.querySelector("[data-home-panel]");
       const btn = panel.querySelector("[data-panel-toggle]");
       const apply = (open) => {
@@ -209,9 +194,15 @@
         btn.setAttribute("aria-expanded", String(open));
         btn.setAttribute("aria-label", open ? "내 작업 패널 접기" : "내 작업 패널 펼치기");
       };
-      let open = !matchMedia("(max-width: 1279.98px)").matches;
+      // 사용자가 직접 접거나 펼친 상태는 기억한다 (localStorage 'bg-home-panel'), 없으면 화면 너비로 정한다
+      let saved = null;
+      try { saved = localStorage.getItem("bg-home-panel"); } catch (e) {}
+      let open = saved ? saved === "open" : !matchMedia("(max-width: 1279.98px)").matches;
       apply(open);
-      btn.addEventListener("click", () => apply((open = !open)));
+      btn.addEventListener("click", () => {
+        apply((open = !open));
+        try { localStorage.setItem("bg-home-panel", open ? "open" : "closed"); } catch (e) {}
+      });
     })();
   </script>
 </div>

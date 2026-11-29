@@ -192,13 +192,7 @@ html {
 /* 카드 안 스크롤바는 얇게 (기본 스크롤바가 둥근 모서리를 가리지 않게) */
 .app-card { scrollbar-width: thin; scrollbar-color: #cbd5e1 transparent; }
 
-.app-glow {
-  background-color: #fff;
-  background-image: linear-gradient(180deg, rgba(255, 255, 255, 0) 207px, #fff 460px),
-    linear-gradient(90deg, #dbeafe 0%, #ccfbf1 100%);
-  background-size: 100% 460px;
-  background-repeat: no-repeat;
-}
+.app-glow { background-color: #fff; }
 
 /* ===== 랜딩: 히어로 아래 스크롤 문구(data-story)·화면 미리보기(data-flow, data-rise) =====
    기본은 모두 보이는 정적 상태이고, 랜딩 스크립트가 data-on·data-hide를 붙였을 때만 움직인다. */
@@ -253,3 +247,20 @@ html {
 @media (prefers-reduced-motion: reduce) {
   .home-float { animation: none; }
 }
+
+/* 왼쪽 메뉴(레일): 접힘 76px(아이콘) ↔ 펼침 220px(아이콘+이름). 상태는 html[data-rail="open"], localStorage 'bg-rail'에 기억 */
+:root { --rail-w: 76px; }
+html[data-rail="open"] { --rail-w: 220px; }
+.rail { width: var(--rail-w); transition: width 0.18s ease; }
+.rail-main { padding-left: var(--rail-w); transition: padding-left 0.18s ease; }
+.rail-head { display: flex; flex-direction: column; align-items: center; gap: 10px; }
+html[data-rail="open"] .rail { align-items: stretch; padding-left: 12px; padding-right: 12px; }
+html[data-rail="open"] .rail-head { flex-direction: row; justify-content: space-between; padding-left: 4px; }
+html[data-rail="open"] .rail-new { flex-direction: row; align-self: flex-start; gap: 10px; padding-left: 0; }
+html[data-rail="open"] .rail-new .rail-label { font-size: 14px; }
+html[data-rail="open"] .rail-nav { align-items: stretch; }
+html[data-rail="open"] .rail-item { width: 100%; flex-direction: row; gap: 10px; padding: 2px 0; }
+html[data-rail="open"] .rail-item .rail-label { font-size: 14px; }
+html[data-rail="open"] .rail-foot { flex-direction: row; justify-content: space-between; }
+html[data-rail="open"] .rail .rail-tooltip { display: none; }
+html[data-rail="open"] .rail-toggle svg { transform: rotate(180deg); }
