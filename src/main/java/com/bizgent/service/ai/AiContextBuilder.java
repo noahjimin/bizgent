@@ -8,6 +8,9 @@ import org.springframework.stereotype.Component;
 
 import com.bizgent.domain.AiPlan;
 import com.bizgent.domain.Campaign;
+import com.bizgent.domain.ContentSetting;
+import com.bizgent.domain.Draft;
+import com.bizgent.domain.ImageSetting;
 import com.bizgent.domain.InsightReport;
 import com.bizgent.domain.Product;
 import com.bizgent.domain.Store;
@@ -32,6 +35,66 @@ public class AiContextBuilder {
         Section s = new Section();
         s.title("매장 정보");
         storeLines(s, store);
+        campaignLines(s, store, campaign);
+        s.title("최근 AI 개선 방향 (다음 캠페인 적용점)");
+        s.line("적용점", latestInsightTip());
+        return s.toString();
+    }
+
+    public String drafts(Store store, Campaign campaign, List<Draft> expected) {
+        Section s = new Section();
+        s.title("매장 정보");
+        storeLines(s, store);
+        campaignLines(s, store, campaign);
+        AiPlan plan = campaign.getPlan();
+        planLines(s, "확정 기획안", plan);
+        s.line("기획 재분석 요청", plan.getUserRequest());
+
+        ContentSetting content = campaign.getContent();
+        s.title("콘텐츠 설정 (3-1단계)");
+        s.list("선택 채널", content.getChannels());
+        s.line("홍보 문구", content.isCaptionOn() ? "사용" : "사용 안 함");
+        s.line("해시태그", content.isHashtagOn() ? "사용" : "사용 안 함");
+        s.line("광고 이미지", content.isImageOn() ? "사용" : "사용 안 함");
+        if (content.getChannels().contains("기타")) {
+            s.line("기타 채널명", content.getCustomChannelName());
+            s.line("기타 채널 요청 사항", content.getCustomChannelNote());
+        }
+        for (Draft draft : expected) {
+            s.line(draft.getKey() + "안 배정", draft.getChannel() + ", 해시태그 " + draft.getHashtags().size() + "개");
+        }
+
+        if (content.isImageOn()) {
+            ImageSetting image = campaign.getImage();
+            s.title("이미지 설정 (3-2단계, 문구 분위기 참고)");
+            s.line("이미지 분위기", image.getMood());
+            s.line("이미지 구성", image.getComposition());
+        }
+        return s.toString();
+    }
+
+    public String copyAlternatives(Store store, Campaign campaign, Draft draft) {
+        Section s = new Section();
+        s.title("매장 정보");
+        storeLines(s, store);
+        campaignLines(s, store, campaign);
+        s.title("기획안 요약");
+        AiPlan plan = campaign.getPlan();
+        s.line("캠페인 방향", plan.getDirection());
+        s.line("타깃 고객 특징", plan.getTargetCustomer());
+        s.line("캠페인 전략", plan.getStrategy());
+        s.line("콘텐츠 톤", String.join(", ", plan.getTones()));
+        s.title("수정 중인 시안");
+        s.line("채널", draft.getChannel());
+        if ("기타".equals(draft.getChannel())) {
+            s.line("기타 채널명", campaign.getContent().getCustomChannelName());
+            s.line("기타 채널 요청 사항", campaign.getContent().getCustomChannelNote());
+        }
+        s.line("현재 문구", draft.getText());
+        return s.toString();
+    }
+
+    private static void campaignLines(Section s, Store store, Campaign campaign) {
         s.title("이번 캠페인 (1단계 입력)");
         s.line("마케팅 목표", campaign.getGoal());
         List<String> menus = campaign.getProductIds().stream()
@@ -41,15 +104,17 @@ public class AiContextBuilder {
         s.line("원하는 타겟 고객", String.join(", ", campaign.getTargetCustomers()));
         s.line("원하는 톤앤매너", String.join(", ", campaign.getToneManners()));
         s.line("추가 요청", campaign.getExtraNote());
-        s.title("최근 AI 개선 방향 (다음 캠페인 적용점)");
-        s.line("적용점", latestInsightTip());
-        return s.toString();
     }
 
     /** 재분석에 함께 보내는 지금 기획안 */
     public static String planText(AiPlan p) {
         Section s = new Section();
-        s.title("기존 기획안");
+        planLines(s, "기존 기획안", p);
+        return s.toString();
+    }
+
+    private static void planLines(Section s, String title, AiPlan p) {
+        s.title(title);
         s.line("캠페인 방향", p.getDirection());
         s.line("타깃 연령대", p.getAgeGroup());
         s.line("타깃 고객 특징", p.getTargetCustomer());
@@ -60,7 +125,6 @@ public class AiContextBuilder {
         s.line("예상 도달 대상", p.getReach());
         s.line("추천 게시 빈도", p.getFrequency());
         s.line("추천 진행 기간", p.getDuration());
-        return s.toString();
     }
 
     private static void storeLines(Section s, Store store) {

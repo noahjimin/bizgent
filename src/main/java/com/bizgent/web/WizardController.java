@@ -29,6 +29,7 @@ import com.bizgent.service.MemberService;
 import com.bizgent.service.NotFoundException;
 import com.bizgent.service.StoreService;
 import com.bizgent.service.WizardService;
+import com.bizgent.service.WizardService.DraftAiAction;
 import com.bizgent.service.ai.AiService;
 
 import jakarta.servlet.http.HttpServletRequest;
@@ -82,6 +83,12 @@ public class WizardController {
             model.addAttribute("imageSetting", wizardService.imageDefaults(draft));
             // 주인공 상품 후보: 1단계에서 고른 대상 메뉴만
             model.addAttribute("productOptions", wizardService.menuNames(draft));
+        }
+        if ("4".equals(step)) {
+            model.addAttribute("draftAiRemaining", draft.getDrafts().isEmpty() || memberService.current().isFree()
+                    ? Map.of() : wizardService.draftAiRemaining(draft));
+            model.addAttribute("imageEditLimit", DraftAiAction.IMAGE_EDIT.limit());
+            model.addAttribute("copyAltLimit", DraftAiAction.COPY_ALTERNATIVES.limit());
         }
         return "wizard/step" + step;
     }
@@ -160,26 +167,45 @@ public class WizardController {
     public record TextRequest(String text) {
     }
 
+    public record CopyAlternativesResult(List<String> alternatives, int remaining) {
+    }
+
     /** 구독: AI 문구 대안 3가지 */
     @PostMapping("/api/wizard/drafts/{key}/alternatives")
     @ResponseBody
-    public List<String> alternatives(@PathVariable String key, @RequestBody TextRequest body) {
-        requirePro();
-        Draft d = requireDraft("4").findDraft(key);
-        Draft current = new Draft(d.getKey(), d.getChannel(), body.text(), d.getHashtags(), d.getImageUrl());
-        return aiService.suggestCopyAlternatives(storeService.get(), current);
+    public ResponseEntity<?> alternatives(@PathVariable String key, @RequestBody TextRequest body) {
+        try {
+            requirePro();
+            Campaign campaign = requireDraft("4");
+            Draft d = campaign.findDraft(key);
+            int remaining = wizardService.reserveDraftAiUse(campaign, d, DraftAiAction.COPY_ALTERNATIVES);
+            Draft current = new Draft(d.getKey(), d.getChannel(), body.text(), d.getHashtags(), d.getImageUrl());
+            return ResponseEntity.ok(new CopyAlternativesResult(
+                    aiService.suggestCopyAlternatives(storeService.get(), campaign, current), remaining));
+        } catch (ForbiddenException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
+        }
     }
 
     public record ImageEditRequest(String imageUrl, String instruction) {
     }
 
+    public record ImageEditResult(String imageUrl, String description, int remaining) {
+    }
+
     /** 구독: AI 이미지 수정 (저장은 모달의 "저장하기"에서) */
     @PostMapping("/api/wizard/drafts/{key}/image")
     @ResponseBody
-    public AiService.EditedImage editImage(@PathVariable String key, @RequestBody ImageEditRequest body) {
-        requirePro();
-        Campaign draft = requireDraft("4");
-        return aiService.editImage(body.imageUrl(), body.instruction(), draft.getImage().getMood());
+    public ResponseEntity<?> editImage(@PathVariable String key, @RequestBody ImageEditRequest body) {
+        try {
+            requirePro();
+            Campaign draft = requireDraft("4");
+            int remaining = wizardService.reserveDraftAiUse(draft, draft.findDraft(key), DraftAiAction.IMAGE_EDIT);
+            AiService.EditedImage image = aiService.editImage(body.imageUrl(), body.instruction(), draft.getImage().getMood());
+            return ResponseEntity.ok(new ImageEditResult(image.imageUrl(), image.description(), remaining));
+        } catch (ForbiddenException e) {
+            return ResponseEntity.status(HttpStatus.FORBIDDEN).body(Map.of("message", e.getMessage()));
+        }
     }
 
     @PostMapping("/campaigns/new/4")

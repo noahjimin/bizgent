@@ -3,6 +3,8 @@ package com.bizgent.service;
 import java.time.LocalDateTime;
 import java.util.ArrayList;
 import java.util.List;
+import java.util.Map;
+import java.util.stream.Collectors;
 
 import org.springframework.stereotype.Service;
 import org.springframework.transaction.annotation.Transactional;
@@ -18,7 +20,9 @@ import com.bizgent.domain.Product;
 import com.bizgent.domain.Store;
 import com.bizgent.domain.Tags;
 import com.bizgent.mapper.NotificationMapper;
+import com.bizgent.mapper.row.DraftRow;
 
+import lombok.Getter;
 import lombok.RequiredArgsConstructor;
 
 /**
@@ -34,6 +38,34 @@ public class WizardService {
     /** Pro 2단계 '다시 분석하기': 캠페인 1개당 최대 횟수 (AI_PLAN의 REANALYZE 행 수로 센다) */
     public static final int REANALYZE_LIMIT = 2;
     public static final String REANALYZE_LIMIT_MESSAGE = "이 캠페인은 다시 분석을 " + REANALYZE_LIMIT + "회까지 할 수 있어요";
+
+    public enum DraftAiAction {
+        IMAGE_EDIT(2, "이 시안은 이미지 수정을 ", "회까지 할 수 있어요"),
+        COPY_ALTERNATIVES(1, "이 시안은 문구 대안을 ", "회까지 볼 수 있어요");
+
+        private final int limit;
+        private final String limitMessage;
+
+        DraftAiAction(int limit, String messageStart, String messageEnd) {
+            this.limit = limit;
+            this.limitMessage = messageStart + limit + messageEnd;
+        }
+
+        public int limit() {
+            return limit;
+        }
+    }
+
+    @Getter
+    @RequiredArgsConstructor
+    public static final class DraftAiRemaining {
+        private final int imageEdits;
+        private final int copyAlternatives;
+        private static DraftAiRemaining from(DraftRow row) {
+            return new DraftAiRemaining(Math.max(0, DraftAiAction.IMAGE_EDIT.limit() - row.getImageEditCount()),
+                    Math.max(0, DraftAiAction.COPY_ALTERNATIVES.limit() - row.getCopyAltCount()));
+        }
+    }
 
     private final UserSession session;
     private final RequestData data;
@@ -212,7 +244,7 @@ public class WizardService {
         }
         String trimmed = text == null ? "" : text.trim();
         if (!trimmed.isEmpty()) {
-            d.setText(trimmed.length() > 300 ? trimmed.substring(0, 300) : trimmed);
+            d.setText(trimmed.length() > Draft.MAX_TEXT_LENGTH ? trimmed.substring(0, Draft.MAX_TEXT_LENGTH) : trimmed);
         }
         d.setHashtags(new ArrayList<>(hashtags.stream().map(t -> t.trim().replaceFirst("^#", ""))
                 .filter(t -> !t.isEmpty()).distinct().toList()));
@@ -309,6 +341,33 @@ public class WizardService {
         if (reanalyzeRemaining(draft) <= 0) {
             throw new ForbiddenException(REANALYZE_LIMIT_MESSAGE);
         }
+    }
+
+    public Map<String, DraftAiRemaining> draftAiRemaining(Campaign campaign) {
+        return repository.findDraftAiCounts(campaign.getCampaignId()).stream()
+                .collect(Collectors.toMap(DraftRow::getDraftType, DraftAiRemaining::from));
+    }
+
+    /** 한도를 DB에서 먼저 차감하고 커밋한다. AI 응답을 기다리는 동안 DB 잠금을 잡지 않는다. */
+    @Transactional
+    public int reserveDraftAiUse(Campaign campaign, Draft draft, DraftAiAction action) {
+        if (draft == null || draft.getDraftId() == null) {
+            throw new NotFoundException("시안을 찾을 수 없어요");
+        }
+        Long campaignId = campaign.getCampaignId();
+        Long draftId = draft.getDraftId();
+        boolean updated = switch (action) {
+            case IMAGE_EDIT -> repository.incrementImageEditCount(campaignId, draftId, action.limit());
+            case COPY_ALTERNATIVES -> repository.incrementCopyAltCount(campaignId, draftId, action.limit());
+        };
+        if (!updated) {
+            throw new ForbiddenException(action.limitMessage);
+        }
+        DraftAiRemaining remaining = repository.findDraftAiCounts(campaignId).stream()
+                .filter(row -> draftId.equals(row.getDraftId()))
+                .findFirst().map(DraftAiRemaining::from)
+                .orElseThrow(() -> new NotFoundException("시안을 찾을 수 없어요"));
+        return action == DraftAiAction.IMAGE_EDIT ? remaining.getImageEdits() : remaining.getCopyAlternatives();
     }
 
     /** 보던 단계(CURRENT_STEP)·확정 단계(LOCKED_STEP)만 저장한다. */

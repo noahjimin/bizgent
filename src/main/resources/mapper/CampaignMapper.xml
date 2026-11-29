@@ -176,6 +176,21 @@
          WHERE DRAFT_ID = #{draftId}
     </update>
 
+    <select id="findDraftAiCounts" resultType="DraftRow">
+        SELECT DRAFT_ID, DRAFT_TYPE, IMAGE_EDIT_COUNT, COPY_ALT_COUNT
+          FROM DRAFT WHERE CAMPAIGN_ID = #{campaignId}
+    </select>
+
+    <update id="incrementImageEditCount">
+        UPDATE DRAFT SET IMAGE_EDIT_COUNT = IMAGE_EDIT_COUNT + 1
+         WHERE CAMPAIGN_ID = #{campaignId} AND DRAFT_ID = #{draftId} AND IMAGE_EDIT_COUNT &lt; #{limit}
+    </update>
+
+    <update id="incrementCopyAltCount">
+        UPDATE DRAFT SET COPY_ALT_COUNT = COPY_ALT_COUNT + 1
+         WHERE CAMPAIGN_ID = #{campaignId} AND DRAFT_ID = #{draftId} AND COPY_ALT_COUNT &lt; #{limit}
+    </update>
+
     <delete id="deleteHashtags">DELETE FROM DRAFT_HASHTAG WHERE DRAFT_ID = #{draftId}</delete>
 
     <insert id="insertHashtag" parameterType="HashtagRow">

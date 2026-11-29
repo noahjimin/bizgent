@@ -1,0 +1,9 @@
+-- 기존 DB의 DRAFT에 시안별 AI 사용 횟수를 추가한다.
+-- 최신 01_BizGent_tables.sql로 새 DB를 만든 경우 이 파일은 실행하지 않는다.
+ALTER TABLE DRAFT ADD (
+    IMAGE_EDIT_COUNT NUMBER(3) DEFAULT 0 NOT NULL,
+    COPY_ALT_COUNT   NUMBER(3) DEFAULT 0 NOT NULL
+);
+
+COMMENT ON COLUMN DRAFT.IMAGE_EDIT_COUNT IS 'AI 이미지 수정 사용 횟수';
+COMMENT ON COLUMN DRAFT.COPY_ALT_COUNT IS 'AI 문구 대안 사용 횟수';

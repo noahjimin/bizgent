@@ -184,6 +184,18 @@ public class CampaignRepository {
         return mapper.countReanalyzedPlans(campaignId);
     }
 
+    public List<DraftRow> findDraftAiCounts(Long campaignId) {
+        return mapper.findDraftAiCounts(campaignId);
+    }
+
+    public boolean incrementImageEditCount(Long campaignId, Long draftId, int limit) {
+        return mapper.incrementImageEditCount(campaignId, draftId, limit) == 1;
+    }
+
+    public boolean incrementCopyAltCount(Long campaignId, Long draftId, int limit) {
+        return mapper.incrementCopyAltCount(campaignId, draftId, limit) == 1;
+    }
+
     public void saveSteps(Campaign c) {
         mapper.updateSteps(c.getCampaignId(), currentStep(c), c.getLockedStep());
     }

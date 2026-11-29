@@ -25,7 +25,7 @@
     <div th:if="${hasDrafts}" class="flex w-full max-w-[1000px] items-start gap-[24px]">
       <article th:each="d : ${draft.drafts}" data-draft-card th:attr="data-key=${d.key}"
                class="flex min-w-0 flex-1 flex-col overflow-hidden rounded-[18px] border-2 border-[#e5eaf1] bg-white shadow-[0px_5px_16px_0px_rgba(16,24,40,0.05)]"
-               th:classappend="${imageOn ? 'h-[536px] max-xl:h-auto max-xl:min-h-[536px]' : 'min-h-[300px]'}">
+               th:classappend="${imageOn ? 'min-h-[536px]' : 'min-h-[300px]'}">
         <div class="relative w-full shrink-0" th:classappend="${imageOn ? 'h-[228px] bg-[#eef1f5]' : 'h-[64px] bg-[#f7f9fc]'}">
           <img data-draft-image th:alt="|시안 ${d.key} 광고 이미지|" th:src="${d.imageUrl}" th:hidden="${#strings.isEmpty(d.imageUrl)}" class="absolute inset-0 size-full object-cover">
           <div th:if="${imageOn}" class="absolute inset-0 bg-gradient-to-b from-[rgba(23,32,51,0.04)] to-[rgba(23,32,51,0.2)]"></div>
@@ -40,7 +40,7 @@
         <div class="flex min-h-0 w-full flex-1 flex-col gap-[12px] px-[20px] py-[18px]">
           <div class="f-semibold flex w-full flex-col gap-[12px]">
             <p class="w-full text-[13px] text-[#667085]" th:text="${@fmt.channelLabel(d.channel, note, '용')}"></p>
-            <p data-draft-text class="w-full text-[16px] leading-[1.55] break-keep text-[#172033]" th:text="${d.text}"></p>
+            <p data-draft-text class="w-full whitespace-pre-line [overflow-wrap:anywhere] text-[16px] leading-[1.55] text-[#172033]" th:text="${d.text}"></p>
             <p data-draft-tags class="w-full text-[14px] leading-[1.5] text-[#2563eb]" th:text="${d.hashtagText}" th:hidden="${d.hashtags.isEmpty()}"></p>
           </div>
           <div class="min-h-0 w-full flex-1"></div>
@@ -103,7 +103,10 @@
           </button>
         </div>
         <div th:unless="${me.free}" class="flex w-full flex-col gap-[8px] rounded-[14px] border border-[#e5eaf1] bg-[#f7f9fc] px-[14px] py-[12px]">
-          <p class="f-bold text-[14px] text-[#172033]">AI로 이미지 수정하기</p>
+          <div class="flex items-center justify-between gap-[8px]">
+            <p class="f-bold text-[14px] text-[#172033]">AI로 이미지 수정하기</p>
+            <span data-image-remaining aria-live="polite" class="text-[12px] text-[#667085]"></span>
+          </div>
           <div class="flex gap-[8px]">
             <input data-instruction placeholder="예: 배경을 더 밝게 해주세요" aria-label="이미지 수정 방향"
                    class="f-regular h-[40px] min-w-0 flex-1 rounded-[10px] border border-[#d0d7e2] bg-white px-[12px] text-[14px] outline-none focus:border-[#2563eb]">
@@ -134,7 +137,10 @@
         <div th:unless="${me.free}" class="flex w-full flex-col gap-[8px] rounded-[14px] border border-[#e5eaf1] bg-[#f7f9fc] px-[14px] py-[12px]" data-alternatives>
           <div class="flex items-center justify-between">
             <p class="f-bold text-[14px] text-[#172033]">AI 문구 대안 보기</p>
-            <button type="button" data-alt-load class="f-bold rounded-full bg-[#2563eb] px-[12px] py-[6px] text-[12px] text-white disabled:opacity-40">제안받기</button>
+            <div class="flex flex-wrap items-center gap-[8px]">
+              <span data-copy-remaining aria-live="polite" class="text-[12px] text-[#667085]"></span>
+              <button type="button" data-alt-load disabled class="f-bold rounded-full bg-[#2563eb] px-[12px] py-[6px] text-[12px] text-white disabled:opacity-40">제안받기</button>
+            </div>
           </div>
           <div data-alt-list class="flex w-full flex-col gap-[8px]">
             <p class="f-regular text-[13px] text-[#667085]">AI가 다른 표현을 3가지 제안해줘요.</p>
@@ -168,6 +174,9 @@
 <script th:inline="javascript">
   const HAS_DRAFTS = /*[[${!draft.drafts.isEmpty()}]]*/ false;
   const DRAFTS = /*[[${draft.drafts}]]*/ [];
+  const DRAFT_AI_REMAINING = /*[[${draftAiRemaining}]]*/ {};
+  const IMAGE_EDIT_LIMIT = /*[[${imageEditLimit}]]*/ 0;
+  const COPY_ALT_LIMIT = /*[[${copyAltLimit}]]*/ 0;
   const TAG_REMOVE_ICON = /*[[@{/assets/537c6.svg}]]*/ "";
 </script>
 <script>
@@ -223,6 +232,32 @@
   const modal = document.getElementById("draft-edit-modal");
   const $ = (s) => modal.querySelector(s);
   let editing = null; // {key, text, hashtags, imageUrl}
+  const altLoad = $("[data-alt-load]");
+  const instruction = $("[data-instruction]");
+  const imageEdit = $("[data-image-edit]");
+  const editSave = $("[data-edit-save]");
+  const aiUsage = new Map(DRAFTS.map(({ key }) => [key, {
+    imageEdits: DRAFT_AI_REMAINING[key]?.imageEdits ?? 0,
+    copyAlternatives: DRAFT_AI_REMAINING[key]?.copyAlternatives ?? 0,
+    imageBusy: false,
+    copyBusy: false,
+    alternatives: null,
+  }]));
+
+  const renderAiControls = () => {
+    const usage = aiUsage.get(editing.key);
+    if (altLoad) {
+      $("[data-copy-remaining]").textContent = `남은 횟수 ${usage.copyAlternatives}/${COPY_ALT_LIMIT}`;
+      altLoad.disabled = usage.copyBusy || usage.copyAlternatives === 0;
+      altLoad.textContent = usage.copyBusy ? "제안 중..." : "제안받기";
+    }
+    if (imageEdit) {
+      $("[data-image-remaining]").textContent = `남은 횟수 ${usage.imageEdits}/${IMAGE_EDIT_LIMIT}`;
+      imageEdit.disabled = usage.imageBusy || usage.imageEdits === 0 || !instruction.value.trim();
+      $("[data-image-busy]").hidden = !usage.imageBusy;
+      editSave.disabled = usage.imageBusy;
+    }
+  };
 
   const renderTags = () => {
     const box = $("[data-edit-tags]");
@@ -251,11 +286,9 @@
     $("[data-text-count]").textContent = `${d.text.length}/300`;
     setImage(d.imageUrl);
     renderTags();
-    const list = $("[data-alt-list]");
-    if (list) {
-      list.innerHTML = '<p class="f-regular text-[13px] text-[#667085]">AI가 다른 표현을 3가지 제안해줘요.</p>';
-      $("[data-alt-load]").textContent = "제안받기";
-    }
+    if (instruction) instruction.value = "";
+    renderAiControls();
+    renderAlternatives();
     BG.openModal("draft-edit-modal");
   }
 
@@ -281,51 +314,86 @@
   tagInput.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); tagInput.blur(); } });
   $("[data-edit-download]").addEventListener("click", () => BG.downloadImage(editing.imageUrl, `bizgent_시안${editing.key}.png`));
 
-  // 구독: AI 문구 대안
-  const altLoad = $("[data-alt-load]");
-  if (altLoad) altLoad.addEventListener("click", async () => {
-    altLoad.disabled = true;
-    altLoad.textContent = "제안 중...";
-    const [alts] = await Promise.all([BG.postJson(`/api/wizard/drafts/${editing.key}/alternatives`, { text: editing.text }), new Promise((r) => setTimeout(r, 1200))]);
+  function renderAlternatives() {
     const list = $("[data-alt-list]");
-    list.innerHTML = "";
-    alts.forEach((alt) => {
+    if (!list) return;
+    list.replaceChildren();
+    const alternatives = aiUsage.get(editing.key).alternatives;
+    if (!alternatives) {
+      const help = document.createElement("p");
+      help.className = "f-regular text-[13px] text-[#667085]";
+      help.textContent = "AI가 다른 표현을 3가지 제안해줘요.";
+      list.appendChild(help);
+      return;
+    }
+    alternatives.forEach((alt) => {
       const b = document.createElement("button");
       b.type = "button";
       b.dataset.alt = "";
-      b.className = "f-regular w-full rounded-[10px] border border-[#e5eaf1] bg-white px-[12px] py-[10px] text-left text-[13px] leading-[1.5] text-[#172033] hover:border-[#c7d2e2]";
+      b.className = "f-regular w-full rounded-[10px] border border-[#e5eaf1] bg-white px-[12px] py-[8px] text-left whitespace-pre-line [overflow-wrap:anywhere] text-[13px] leading-[1.5] text-[#172033] hover:border-[#c7d2e2]";
       b.textContent = alt;
+      b.classList.toggle("border-[#2563eb]", alt === editing.text);
       b.addEventListener("click", () => {
-        editing.text = alt.slice(0, 300);
-        $("[data-edit-text]").value = editing.text;
+        $("[data-edit-text]").value = alt;
         $("[data-edit-text]").dispatchEvent(new Event("input"));
       });
       list.appendChild(b);
     });
-    altLoad.disabled = false;
-    altLoad.textContent = "다시 제안받기";
+  }
+
+  // 구독: AI 문구 대안
+  altLoad?.addEventListener("click", async () => {
+    const { key, text } = editing;
+    const usage = aiUsage.get(key);
+    if (usage.copyBusy || usage.copyAlternatives === 0) return;
+    usage.copyBusy = true;
+    renderAiControls();
+    try {
+      const [result] = await Promise.all([
+        BG.postJson(`/api/wizard/drafts/${key}/alternatives`, { text }),
+        new Promise((r) => setTimeout(r, 1200)),
+      ]);
+      usage.copyAlternatives = result.remaining;
+      usage.alternatives = result.alternatives;
+      if (editing.key === key) renderAlternatives();
+    } catch (e) {
+      if (e.status === 403 && e.message.startsWith("이 시안은")) usage.copyAlternatives = 0;
+      BG.toast(e.message || "문구 대안을 가져오지 못했어요");
+    } finally {
+      usage.copyBusy = false;
+      renderAiControls();
+    }
   });
 
   // 구독: AI 이미지 수정
-  const instruction = $("[data-instruction]");
   if (instruction) {
-    const btn = $("[data-image-edit]");
-    instruction.addEventListener("input", () => (btn.disabled = !instruction.value.trim()));
+    instruction.addEventListener("input", renderAiControls);
     const run = async () => {
-      if (!instruction.value.trim()) return;
-      btn.disabled = true;
-      $("[data-image-busy]").hidden = false;
-      $("[data-edit-save]").disabled = true;
-      const [res] = await Promise.all([
-        BG.postJson(`/api/wizard/drafts/${editing.key}/image`, { imageUrl: editing.imageUrl, instruction: instruction.value.trim() }),
-        new Promise((r) => setTimeout(r, 1500)),
-      ]);
-      setImage(res.imageUrl);
-      instruction.value = "";
-      $("[data-image-busy]").hidden = true;
-      $("[data-edit-save]").disabled = false;
+      const request = editing;
+      const usage = aiUsage.get(request.key);
+      const prompt = instruction.value.trim();
+      if (!prompt || usage.imageBusy || usage.imageEdits === 0) return;
+      usage.imageBusy = true;
+      renderAiControls();
+      try {
+        const [result] = await Promise.all([
+          BG.postJson(`/api/wizard/drafts/${request.key}/image`, { imageUrl: request.imageUrl, instruction: prompt }),
+          new Promise((r) => setTimeout(r, 1500)),
+        ]);
+        usage.imageEdits = result.remaining;
+        if (editing === request) {
+          setImage(result.imageUrl);
+          instruction.value = "";
+        }
+      } catch (e) {
+        if (e.status === 403 && e.message.startsWith("이 시안은")) usage.imageEdits = 0;
+        BG.toast(e.message || "이미지를 수정하지 못했어요");
+      } finally {
+        usage.imageBusy = false;
+        renderAiControls();
+      }
     };
-    btn.addEventListener("click", run);
+    imageEdit.addEventListener("click", run);
     instruction.addEventListener("keydown", (e) => { if (e.key === "Enter" && !e.isComposing) { e.preventDefault(); run(); } });
   }
 

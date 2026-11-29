@@ -96,22 +96,32 @@ public class MockAiService implements AiService {
                 hashtags.add(noSpace(campaign.getGoal()).replace("/", ""));
             }
             String image = campaign.getContent().isImageOn() ? DRAFT_IMAGES.get(i % DRAFT_IMAGES.size()) : "";
-            drafts.add(new Draft(keys[i], channel,
-                    openings[i] + " " + menu + ". " + store.getStoreName() + "에서 " + campaign.getGoal()
-                            + "을 위한 특별한 순간을 만나보세요.",
-                    hashtags, image));
+            String text = openings[i] + " " + menu + ". " + store.getStoreName() + "에서 " + campaign.getGoal()
+                    + "을 위한 특별한 순간을 만나보세요.";
+            if (text.length() > Draft.MAX_TEXT_LENGTH) {
+                text = openings[i] + " 대표 메뉴를 만나보세요.";
+            }
+            drafts.add(new Draft(keys[i], channel, text, hashtags, image));
         }
         return drafts;
     }
 
     @Override
-    public List<String> suggestCopyAlternatives(Store store, Draft draft) {
+    public List<String> suggestCopyAlternatives(Store store, Campaign campaign, Draft draft) {
         String tone = store.getToneManner() == null || store.getToneManner().isBlank() ? "친근한" : store.getToneManner();
         String name = store.getStoreName();
-        return List.of(
-                name + "이 준비한 오늘의 특별함을 만나보세요. " + draft.getText(),
-                tone + " 분위기로 전해드려요. 지금 " + name + "에서 직접 경험해 보세요.",
-                draft.getChannel() + "에서 먼저 만나는 소식, " + draft.getText());
+        String first = name + "이 준비한 오늘의 특별함을 만나보세요.";
+        String second = tone + " 분위기로 전해드려요. 지금 " + name + "에서 직접 경험해 보세요.";
+        String third = draft.getChannel() + "에서 먼저 만나는 소식";
+        return List.of(withCurrentCopy(first, " ", draft.getText()),
+                second.length() <= Draft.MAX_TEXT_LENGTH ? second : "우리 매장의 소식을 전해드려요. 직접 경험해 보세요.",
+                withCurrentCopy(third, ", ", draft.getText()));
+    }
+
+    private static String withCurrentCopy(String opening, String separator, String current) {
+        String combined = opening + separator + current;
+        return current != null && !current.isBlank() && combined.length() <= Draft.MAX_TEXT_LENGTH
+                ? combined : opening;
     }
 
     @Override

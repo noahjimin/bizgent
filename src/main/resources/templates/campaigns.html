@@ -301,7 +301,7 @@
                       <span class="f-semibold rounded-full bg-[#f4f6f9] px-[8px] py-[3px] text-[11px] text-[#667085]" th:text="${@fmt.channelLabel(d.channel, note, '')}"></span>
                       <span th:if="${picked}" class="f-bold ml-auto rounded-full bg-[#2563eb] px-[8px] py-[3px] text-[11px] text-white">선택</span>
                     </div>
-                    <p class="f-regular line-clamp-3 text-[13px] leading-[1.45] text-[#172033]" th:text="${d.text}"></p>
+                    <p class="f-regular whitespace-pre-line [overflow-wrap:anywhere] text-[13px] leading-[1.45] text-[#172033]" th:text="${d.text}"></p>
                     <div class="flex w-full items-center justify-between gap-[8px]">
                       <div class="flex min-w-0 flex-wrap items-start gap-[4px]">
                         <span th:each="t, ts : ${d.hashtags}" th:if="${ts.index < 3}"

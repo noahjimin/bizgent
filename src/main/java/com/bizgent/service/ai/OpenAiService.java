@@ -18,7 +18,7 @@ import lombok.extern.slf4j.Slf4j;
 
 /**
  * bizgent.ai.enabled=true일 때 AiService로 주입된다(@Primary, MockAiService 빈은 그대로 남는다).
- * generatePlan·reanalyzePlan은 OpenAI를 호출하고, 나머지 메서드는 아직 MockAiService에 위임한다. 기능을 하나씩 OpenAI로 바꿀 때는
+ * AI 기획·재분석, 시안 문구·해시태그, 문구 대안은 OpenAI를 호출한다. 기능을 하나씩 OpenAI로 바꿀 때는
  * {@code callOrMock("기능", () -> 실제 호출, () -> mock.같은메서드(...))}로 감싸 실패 시 Mock 결과로 대신한다.
  */
 @Slf4j
@@ -76,12 +76,23 @@ public class OpenAiService implements AiService {
 
     @Override
     public List<Draft> generateDrafts(Store store, Campaign campaign) {
-        return mock.generateDrafts(store, campaign);
+        List<Draft> fallback = mock.generateDrafts(store, campaign);
+        return callOrMock("drafts", () -> {
+            String json = client.callJson("drafts", props.getOpenai().getModels().getDrafts(),
+                    prompts.load("drafts"), context.drafts(store, campaign, fallback),
+                    DraftSchema.NAME, DraftSchema.DRAFTS);
+            return DraftSchema.parseDrafts(json, fallback);
+        }, () -> fallback);
     }
 
     @Override
-    public List<String> suggestCopyAlternatives(Store store, Draft draft) {
-        return mock.suggestCopyAlternatives(store, draft);
+    public List<String> suggestCopyAlternatives(Store store, Campaign campaign, Draft draft) {
+        return callOrMock("copy-alternatives", () -> {
+            String json = client.callJson("copy-alternatives", props.getOpenai().getModels().getCopyAlternatives(),
+                    prompts.load("copy-alternatives"), context.copyAlternatives(store, campaign, draft),
+                    DraftSchema.ALTERNATIVES_NAME, DraftSchema.ALTERNATIVES);
+            return DraftSchema.parseAlternatives(json);
+        }, () -> mock.suggestCopyAlternatives(store, campaign, draft));
     }
 
     @Override

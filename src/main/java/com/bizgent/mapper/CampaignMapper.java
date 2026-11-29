@@ -79,6 +79,14 @@ public interface CampaignMapper {
 
     void updateDraft(DraftRow row);
 
+    List<DraftRow> findDraftAiCounts(@Param("campaignId") Long campaignId);
+
+    int incrementImageEditCount(@Param("campaignId") Long campaignId, @Param("draftId") Long draftId,
+            @Param("limit") int limit);
+
+    int incrementCopyAltCount(@Param("campaignId") Long campaignId, @Param("draftId") Long draftId,
+            @Param("limit") int limit);
+
     void deleteHashtags(Long draftId);
 
     void insertHashtag(HashtagRow row);

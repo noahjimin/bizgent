@@ -19,4 +19,6 @@ public class DraftRow {
     private String copyText;
     private String imageUrl;
     private boolean selected;
+    private int imageEditCount;
+    private int copyAltCount;
 }

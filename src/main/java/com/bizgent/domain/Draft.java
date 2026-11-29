@@ -14,6 +14,8 @@ import lombok.Setter;
 @Setter
 @NoArgsConstructor
 public class Draft {
+    public static final int MAX_TEXT_LENGTH = 300;
+
 
     /** DRAFT.DRAFT_ID. 아직 저장하지 않은 시안은 null */
     private Long draftId;

@@ -27,7 +27,7 @@ public interface AiService {
     List<Draft> generateDrafts(Store store, Campaign campaign);
 
     /** 시안 수정 모달의 AI 문구 대안 (구독, F16) */
-    List<String> suggestCopyAlternatives(Store store, Draft draft);
+    List<String> suggestCopyAlternatives(Store store, Campaign campaign, Draft draft);
 
     /** 시안 수정 모달의 AI 이미지 수정 (구독, F16) */
     EditedImage editImage(String imageUrl, String instruction, String mood);
