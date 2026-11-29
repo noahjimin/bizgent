@@ -13,8 +13,8 @@
   <aside class="rail pd-scope fixed inset-y-0 left-0 z-20 flex flex-col items-center pt-[18px] pb-[18px]">
     <div class="rail-head">
       <a th:href="@{/}" aria-label="BizGent 홈" class="group relative">
-        <!-- 사이드바 폭(76px)에는 가로형 로고가 최소 높이(24px)로도 들어가지 않아 앱 아이콘을 쓴다 -->
-        <img th:src="@{/images/app-icon/app-icon-rounded.svg}" alt="" class="block size-[36px] rounded-[10px] ring-2 ring-white/25">
+        <!-- 어두운 바탕용 가로형 로고(심볼 + BizGent 글자, 배경 없음) -->
+        <img th:src="@{/images/brand/bizgent-logo-reversed.svg}" alt="BizGent" class="block h-[28px] w-auto opacity-95">
         <span role="tooltip" class="rail-tooltip">BizGent</span>
       </a>
       <button type="button" data-rail-toggle aria-expanded="true" aria-label="메뉴 접기"
